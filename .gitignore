@@ -1,0 +1,10 @@
+# Challenge data from the QRT platform: never committed.
+# (X_train alone is 272 MB, over GitHub's 100 MB file limit.)
+/X_train*.csv
+/y_train*.csv
+/X_test*.csv
+/sample_submission*.csv
+
+# Python and Jupyter caches
+__pycache__/
+.ipynb_checkpoints/

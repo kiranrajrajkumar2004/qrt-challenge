@@ -21,6 +21,10 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `benchmark_submission.ipynb` | QRT's LightGBM benchmark. It reads `X_train.csv` etc. (edit the paths) and writes `ROW_ID,target` (the wrong header for a submission). It scores 52.22% in its own date-mixed cross-validation and 0.5079 on the public board |
 | `qrt_date_order.csv` | Rebuilt time order of the training dates, and the split (below) |
 | `qrt_order_split.py` | Rebuilds `qrt_date_order.csv` from X_train without reading targets: `python qrt_order_split.py . qrt_date_order.csv` |
+| `scoring.py` | Everything in "How results are scored", fold by fold. Reads dev rows only: embargo and sealed lines are never parsed. Choices this file leaves open are marked DEFAULT in its docstring |
+| `baselines.py` | Step 1: scores always 1, `sign(RET_1)` both ways, and QRT's LightGBM (walk-forward, yardstick only), all groups and per group: `python baselines.py` (about 40 s). Writes `results/baselines_*.csv` |
+| `test_scoring.py` | Checks `scoring.py` on made-up data with known answers: `python test_scoring.py` |
+| `results/` | CSV results of the runs |
 
 ## The data
 - A row is one allocation (a systematic strategy) on one date `TS`. There are 278 allocations in 4 `GROUP`s; an allocation never changes group.
@@ -127,7 +131,7 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 - Break it: remove the book's strongest member; the rest must still pass the gates.
 - Report the deflated Sharpe ratio (for the number of tries) and the probability of backtest overfitting beside the results.
 
-## Plan (revised 7 Dec; nothing built yet)
+## Plan (revised 7 Dec; step 1 code built 7 Dec)
 1. Mon 7 Dec: the scoring script (everything in "How results are scored", fold by fold) and the baselines: always 1, `sign(RET_1)`, and QRT's example model as a yardstick only, never a candidate. Submit `submission_all_ones.csv` once.
 2. Tue 8 Dec: features 1–21, then the solo test of every voting feature × lookback × direction, shared and per group. Can run overnight.
 3. Wed 9 Dec: pairs P1–P5, plus any others written down before their results; then the sweep of every voting feature with and without every conditioner. Can run overnight.

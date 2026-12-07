@@ -17,7 +17,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `y_train_Ppwhaz8.csv` | `ROW_ID,target` (next-day return), same row order as X_train |
 | `X_test_1zTtEnD.csv` | 31,870 rows, same columns as X_train |
 | `sample_submission_SpGVFuH.csv` | `ROW_ID,prediction` with values 0 or 1. Submissions use this header |
-| `submission_all_ones.csv` | Every row 1: the public board's base rate. Submit once as a yardstick; never select it |
+| `submission_all_ones.csv` | Every row 1: the public board's base rate. Submit once as a yardstick; never select it. All 1s public score: 0.5033 (7 Dec) |
 | `benchmark_submission.ipynb` | QRT's LightGBM benchmark. It reads `X_train.csv` etc. (edit the paths) and writes `ROW_ID,target` (the wrong header for a submission). It scores 52.22% in its own date-mixed cross-validation and 0.5079 on the public board |
 | `qrt_date_order.csv` | Rebuilt time order of the training dates, and the split (below) |
 | `qrt_order_split.py` | Rebuilds `qrt_date_order.csv` from X_train without reading targets: `python qrt_order_split.py . qrt_date_order.csv` |

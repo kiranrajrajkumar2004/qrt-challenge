@@ -357,6 +357,41 @@ def _member_key(r):
     return f"{fam} ({where})"
 
 
+def summary(s, rule, checks, books):
+    """The first bullets of the report: the pick and the headline numbers, out of sample."""
+    pick = checks["pick"]
+    n_days = int(s.loc[("V1", "all", "all"), "dates"])
+    r = rule.set_index("version")
+    out = ["## Summary", "",
+           f"- **Pick: {pick}** (the pick rule, applied mechanically). " + (
+               "No book beat sign(RET_1) in 3 of the 4 folds." if pick == "V1" else
+               f"It beat sign(RET_1) in {int(r.loc[pick, 'folds_beating_v1'])} of 4 folds, with the highest pooled t "
+               f"against it ({_f(r.loc[pick, 't_vs_v1'])}) among the books that did.")]
+    acc = "; ".join(f"{v} {_f(s.loc[(v, 'all', 'all'), 'accuracy'] * 100)}%" for v in (*VERSIONS, "always 1"))
+    out.append(f"- Accuracy over the {n_days} fold days, all groups: {acc}.")
+    out.append("- Folds where a book's mean daily P&L beat sign(RET_1)'s: "
+               + "; ".join(f"{v} {int(r.loc[v, 'folds_beating_v1'])} of 4" for v in ("V2", "V3", "V4"))
+               + ". Pooled t against sign(RET_1): "
+               + "; ".join(f"{v} " + ("same calls as V1" if pd.isna(r.loc[v, "t_vs_v1"])
+                                       and s.loc[(v, "all", "all"), "mean_vs_v1"] == 0 else _f(r.loc[v, "t_vs_v1"]))
+                           for v in ("V2", "V3", "V4")) + ".")
+    sm = checks["summary"]
+    line = (f"- {pick} on the fold days: halves {'pass' if sm['gate_halves'] else 'fail'} "
+            f"(Sharpe {_f(sm['half_01_sharpe'])} in folds 0-1, {_f(sm['half_23_sharpe'])} in folds 2-3); "
+            f"gates {int(sm['gates_passed'])}/{int(sm['gates_total'])}")
+    if "broken" in checks:
+        b = checks["broken"]
+        line += (f"; break-it {'pass' if b['gates_passed'] == b['gates_total'] else 'fail'} "
+                 f"(gates {int(b['gates_passed'])}/{int(b['gates_total'])} without each window's strongest member)")
+    out.append(line + ".")
+    bv = books[books["version"] == "V3"]
+    if not bv.empty:
+        n_win = bv.assign(key=bv.apply(_member_key, axis=1)).groupby("key")["fold"].nunique()
+        out.append(f"- V3's members in all 4 windows: {', '.join(n_win[n_win == 4].index) or 'none'}; "
+                   f"{int((n_win < 4).sum())} others came and went.")
+    return out + [""]
+
+
 def report(dev, wins, scores, summaries, rule, checks, books, inwin, secs):
     s = scores.set_index(["version", "group", "fold"])
     vs = list(VERSIONS) + ["always 1"]
@@ -364,7 +399,9 @@ def report(dev, wins, scores, summaries, rule, checks, books, inwin, secs):
     pick = checks["pick"]
     L = ["# Walk-forward: picked on 600-day windows, scored on the folds", "",
          "Rule 3 (8 Dec): each fold is picked on the 600 days ending 20 days before it, then scored. "
-         "Sealed block closed. Nothing frozen.", "",
+         "Sealed block closed. Nothing frozen.", ""]
+    L += summary(s, rule, checks, books)
+    L += ["## What ran", "",
          f"- {len(sc.FOLDS)} windows. Each: 570 solo tries, 25 written-pair tries, 2,000 sweep tries, then the "
          f"books V2-V4. V1 is sign(RET_1), no picking. {secs / 60:.1f} min.",
          f"- Scored on the {int(s.loc[('V1', 'all', 'all'), 'dates'])} fold days "
@@ -395,6 +432,7 @@ def report(dev, wins, scores, summaries, rule, checks, books, inwin, secs):
     L += wide("sharpe", 2, "Sharpe (annualised)")
     L += wide("t_vs_always1", 2, "t against always 1")
     L += wide("t_vs_v1", 2, "t against V1, sign(RET_1)")
+    L += ["- A dash in a t column: the same calls as the yardstick on every day there, so nothing to test.", ""]
     L += ["## Out of sample, by group", ""]
     for g in (1, 2, 3, 4):
         L += [f"**Group {g}**", "",

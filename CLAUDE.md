@@ -7,7 +7,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 
 ## Deadlines
 - Two submissions per 24 hours. The platform counts the best public score unless another submission is selected, so select the final pick by hand (Submissions tab, "Select").
-- Final pick chosen by the sealed run on Fri 11 Dec 2026; submitted and selected on the platform by Sat 12 Dec.
+- Final pick chosen by the pick rule on the walk-forward and frozen on Thu 10 Dec 2026; the sealed block runs once on Fri 11 Dec; submitted and selected on the platform by Sat 12 Dec.
 - Private leaderboard revealed 15 Dec 2026 at 23:59 GMT (about 08:00 on 16 Dec in Kuala Lumpur).
 
 ## Files in this folder
@@ -39,11 +39,12 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 - Columns: `TS, time, run, pos_in_run, allocations, groups, block, fold`.
 - `block`: `dev` (2,046 dates), `embargo` (20 dates), `sealed` (the last 456 dates).
 - `fold` 0 to 3: four validation blocks of about 200 dates at the end of dev (`time` 1216 to 2015). Fold f trains on dev dates whose `time` is below the fold's first `time` minus 20. `fold` is -1 elsewhere.
+- The walk-forward (rule 3) picks each fold on the 600 days ending 20 days before it starts: fold 0 on `time` 596–1195, fold 1 on 796–1395, fold 2 on 996–1595, fold 3 on 1196–1795. The four folds hold 813 dates.
 
 ## Rules
-1. **The 20-day rule (Kiran, 7 Dec).** A feature may use only the row's own 20 days (returns and signed volumes), its `MEDIAN_DAILY_TURNOVER` and `GROUP`, and the other rows on the same `TS` (any group). Nothing from other dates, and no numbers estimated from the training data: no rulers, no per-allocation traits, no stored distributions. Fixed math is fine (dividing by a value's own volatility, the bell curve). Training is used only for decisions: which features and pairs pass, their direction and lookback, and the book. The time order is for validation, never a feature.
+1. **The 20-day rule (Kiran, 7 Dec).** A feature may use only the row's own 20 days (returns and signed volumes), its `MEDIAN_DAILY_TURNOVER` and `GROUP`, and the other rows on the same `TS` (any group). Nothing from other dates, and no numbers estimated from the training data: no rulers, no per-allocation traits, no stored distributions. Fixed math is fine (dividing by a value's own volatility, the bell curve). Training is used only for decisions: which features and pairs pass, their direction and lookback, and the book. The time order is for validation, never a feature. **One exception (Kiran, 8 Dec):** follow-through (22), a per-allocation trait, measured only on the picking window: never on the fold, and never on the sealed block before it is opened.
 2. **The sealed block stays closed** until the pick rule is written down and the code is frozen with a hash: no targets, and no statistics on its returns or signed volumes (they are earlier sealed days' targets). Run it once.
-3. **Decisions come from the four folds,** never from random-row or date-mixed cross-validation, and never from the public leaderboard.
+3. **Walk-forward (rewritten 8 Dec).** Decisions come only from days before the days they are scored on. The walk-forward picks on the 600 days before each fold, ending 20 days before the fold starts, then scores the fold. Never pick on the fold itself, on random-row or date-mixed cross-validation, or on the public leaderboard.
 4. **Write all code fresh, in this folder.** No code or data from any other project on this machine. The code and write-up may be published.
 5. **Work is often driven remotely from a browser or phone.** Long runs write their results to `results/` as CSV and print a short summary.
 6. **No machine learning** (decided 7 Dec). Features become calls through the book below: a fixed vote, with nothing fitted except each member's direction and lookback.
@@ -52,10 +53,10 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 - Lookbacks k: 3, 5, 10 and 20 days (presets need at least 5). "Today" is `RET_1`. Group and market values are averages over the rows on the same `TS`.
 - No thresholds, and no rulers from training (decided 7 Dec): the test only has each row's own date, and a strategy can change after the training period. Each value becomes a number from 0 to 1 using only the rows on its own `TS`:
   - against its own other days in the 20-day window: the presets (4, 13), dispersion (5), and k-day volatility against the 20-day volatility (6, 14; k below 20);
-  - against peers on the same `TS`: within the group (15, 16, 17, 20) or across all allocations (9);
+  - against peers on the same `TS`: within the group (15, 16, 17, 20, 22) or across all allocations (9);
   - shares as they are: breadth (3), up-day count ÷ k (11), signed streak ÷ 40 + 0.5 (12);
   - self-scaled numbers through a fixed bell curve (the normal CDF, so 0 becomes 0.5): z-scores against the window, and k-day means divided by their own standard deviation and multiplied by √k (1, 2, 7, 8, 10, 18, 19).
-  - Nothing comes from history (rule 1). Beta (17) is computed from the same 20 days.
+  - Nothing comes from history (rule 1), except follow-through (22). Beta (17) is computed from the same 20 days.
   - A conditioner's top half means above the middle of its own comparison.
 - (c) marks a conditioner: it never votes alone, only inside a pair.
 
@@ -94,24 +95,29 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 20. Turnover (c): log of `MEDIAN_DAILY_TURNOVER`, a column in the row.
 21. `GROUP`: every feature is tested shared (one direction for all groups) and per group.
 
-Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), distance from the k-day high, skew, kurtosis and the 20-day autocorrelation, raw `RET_2` to `RET_20`, raw signed volumes. Also dropped on 7 Dec: usual follow-through and hit rate, which came from training history. Their 20-day versions are the noisy 20-day autocorrelation (already dropped) and the up-day count at k = 20 (11).
+**Follow-through (added 8 Dec; rule 1's one exception)**
 
-## Pairs (written 7 Dec, before any result)
+22. Follow-through (c): the correlation between `RET_1` and `target` over the allocation's rows in the picking window, pulled toward its group's value: (n × own + 600 × group) / (n + 600), where n is the allocation's rows in the window and group is the same correlation over all the group's rows in the window. Measured only on the picking window: never on the fold, and never on the sealed block before it is opened. Top half within its group = trend-like; bottom half = reverting.
+
+Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), distance from the k-day high, skew, kurtosis and the 20-day autocorrelation, raw `RET_2` to `RET_20`, raw signed volumes. Also dropped on 7 Dec: usual follow-through and hit rate, which came from training history. Their 20-day versions are the noisy 20-day autocorrelation (already dropped) and the up-day count at k = 20 (11). Follow-through came back on 8 Dec as 22, measured on the picking window only.
+
+## Pairs (written 7 Dec, before any result; P5 rewritten 8 Dec)
 - A pair of two voting features joins only if its reasoned form beats the plain sum of its two parts (the free diversification gain) and the best fake partner over the same number of tries. A conditioner pair joins only if it beats the feature alone and the best fake condition over the same number of tries.
 - A conditioner pair is an if-statement: the feature votes only on rows where the conditioner is in its top half (or, as a separate try, its bottom half), and stays silent elsewhere. The cut is fixed at the middle, never tuned.
 - After the written pairs, sweep every voting feature with and without every conditioner (Kiran, 7 Dec). The written pairs are judged against fakes over their own five tries; the sweep against the best fake over all of its tries.
-- Fakes: partners slide along `time` by at least 20 days; turnover (20), which barely changes, is swapped between allocations in the same group.
+- Fakes: partners slide along `time` by at least 20 days; turnover (20), which barely changes, and follow-through (22), which is fixed within a window, are swapped between allocations in the same group.
 - P1. 15 × 17: an allocation that usually moves with its group but lagged it today catches up tomorrow.
 - P2. 18 × 9: a move backed by flow in the same direction continues; a move against the flow reverts.
 - P3. 20 × 9: momentum holds for slow, low-turnover allocations and fades for fast ones.
 - P4. 2 × 6: group momentum holds in calm stretches and fades in wild ones.
-- P5. 1 × 5: the group's move says more about each allocation when the group moved together.
+- P5. 9 × 22 (8 Dec; it was 1 × 5): momentum for the top half of 22 (trend-like allocations), reversal for the bottom half (reverting ones).
 
 ## The book (no model; decided 7 Dec)
 - Members: the features and pairs that passed, each with its direction (momentum or reversal) and lookback picked on the floor.
 - A member's vote on a row is its percentile minus 0.5, flipped for reversal, so a 95th-percentile reading counts nine times a 55th. A pair votes like its direction feature, switched or flipped by its partner as its reason says.
 - The call is 1 if the votes sum to 0 or more, else 0.
-- Joining: start with the member with the best floor Sharpe. Add the next only if its daily P&L correlation with the book is under 0.4 and it raises the book's Sharpe on the folds.
+- Joining: start with the member with the best floor Sharpe. Add the next only if its daily P&L correlation with the book is under 0.4 and it raises the book's Sharpe in the picking window (rule 3).
+- Features 4 and 13 join only as their z-score version, one vote per idea (the all-presets gate below).
 
 ## Training weights (decided 3 Dec)
 - **Status (7 Dec): applies only if a model is ever trained. The current plan trains none.**
@@ -126,18 +132,33 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 - Each row is a +1 or -1 bet. A date's P&L is 2 × (that date's accuracy − 0.5). Report the mean, Sharpe and t of the daily series per fold, against always 1 on the same dates.
 - A single feature calls 1 above its middle (percentile 0.5) and 0 below, flipped for reversal. Also report its accuracy in its top 10%, middle 80% and bottom 10%.
 - Gates: pick on the floor across neighbouring lookbacks, never the peak; one direction (momentum or reversal) in every fold; 0 calls right more than half the time, and 1 calls and 0 calls each beating their base rate; low correlation with always 1's daily P&L, which is this dataset's beta.
+- **All presets must pass (Kiran, 8 Dec).** Features 4 and 13 each count as one idea. An idea passes only if all three presets (percentile rank, z-score, min-max) pass every gate at their own picks, in the same direction. Only the z-score version may then join the book, so each idea gets one vote.
+- **60/40 (Kiran, 8 Dec).** A feature or pair passes only if its 1 calls are between 40% and 60% of the rows it votes on, inside the picking window (Kiran's long/short balance rule).
 - Two nulls: shuffle the target within each (`TS`, `GROUP`) for cross-sectional features; slide whole dates along `time` (at least 20 days) for features that are the same across a (`TS`, `GROUP`) or a whole `TS`.
 - Halves: folds 0–1 against folds 2–3. Both halves must be positive, and the weaker half must keep at least half the stronger half's Sharpe (default; Kiran can change it).
 - Break it: remove the book's strongest member; the rest must still pass the gates.
 - Report the deflated Sharpe ratio (for the number of tries) and the probability of backtest overfitting beside the results.
 
-## Plan (revised 7 Dec; step 1 code built 7 Dec)
-1. Mon 7 Dec: the scoring script (everything in "How results are scored", fold by fold) and the baselines: always 1, `sign(RET_1)`, and QRT's example model as a yardstick only, never a candidate. Submit `submission_all_ones.csv` once.
-2. Tue 8 Dec: features 1–21, then the solo test of every voting feature × lookback × direction, shared and per group. Can run overnight.
-3. Wed 9 Dec: pairs P1–P5, plus any others written down before their results; then the sweep of every voting feature with and without every conditioner. Can run overnight.
-4. Thu 10 Dec: build the book; the halves and break-it checks; deflated Sharpe and PBO. Write the pick rule (at most four versions) and freeze the code with a hash.
-5. Fri 11 Dec: run the sealed block once and pick.
-6. Sat 12 Dec: call the test rows with the frozen book (nothing to refit: no numbers come from training), submit, and select the submission by hand.
+## Gates inside a picking window (Kiran, 8 Dec)
+- "One direction in every fold" becomes "one direction in each of the window's three 200-day blocks".
+- Halves become the window's first 300 days against its last 300 (both positive, the weaker keeps at least half the stronger's Sharpe).
+- Nulls, fakes, floors, correlations, Sharpe, book joining, DSR and PBO are all computed inside the window only.
+- A per-group member needs its group present in all three blocks; otherwise that group gets shared members only.
+
+## Versions and the pick rule (written 8 Dec, before the walk-forward ran)
+- V1: `sign(RET_1)` on every row. No picking.
+- V2: the book from shared members only (one rule for all groups).
+- V3: the full book: shared and per-group members, the written pairs and the sweep.
+- V4: V3 without the sweep pairs.
+- Pick rule: score every version on the 813 fold days, each fold picked from its own window. Among V2–V4, keep those whose mean daily P&L beats V1's in at least 3 of the 4 folds. If none are left, the pick is V1. Otherwise the pick is the one with the highest pooled t against V1 (its daily P&L minus V1's). On a tie, the one with fewer members.
+
+## Plan (revised 8 Dec: walk-forward)
+1. Mon 7 Dec (done): the scoring script (everything in "How results are scored", fold by fold) and the baselines: always 1, `sign(RET_1)`, and QRT's example model as a yardstick only, never a candidate. `submission_all_ones.csv` submitted once.
+2. Mon 7 – Tue 8 Dec (done, in-sample): features 1–21, the solo test, pairs P1–P5, the sweep and a draft book. They picked every lookback, direction, pair and member from all four folds together, so their fold scores are in-sample, and the dev days before fold 0 were never used. Kept for the record only.
+3. Tue 8 – Wed 9 Dec: the walk-forward. Steps 2–4 (solo, pairs, book) pick on each fold's 600-day window, for each version; each fold is then scored with its own window's book. The pick rule chooses the version.
+4. Thu 10 Dec, freeze: run the picked version on the 600 days before the sealed block (`time` 1416–2015). Save the book (members, directions, lookbacks, follow-through values) to `results/frozen_book.json`. Put the SHA-256 of the code files and that file in CLAUDE.md. Commit.
+5. Fri 11 Dec: run the sealed block once with the frozen book. No changes after.
+6. Sat 12 Dec: re-pick on the latest 600 days (`time` 1886–2485, sealed block included), call the test rows, write the submission file (`ROW_ID,prediction`, 31,870 rows, same order as X_test). Kiran submits and selects it by hand.
 7. Sun 13 to Tue 15 Dec: buffer, and the write-up (method only).
 
 ## Machine

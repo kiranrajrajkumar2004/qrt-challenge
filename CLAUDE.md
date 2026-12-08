@@ -26,6 +26,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `features.py` | Features 1–21 (`compute`, no targets), and feature 22, follow-through, measured on a picking window only (`follow_through`) |
 | `solo.py`, `pairs.py`, `book.py` | Steps 2–4 (solo test; pairs and sweep; the book), each run inside one picking window. Libraries: `walkforward.py` runs them |
 | `walkforward.py` | The walk-forward: picks each fold on its 600-day window, scores the fold, applies the pick rule: `python walkforward.py` (about 15 min on 12 workers). Writes `results/walkforward_*.csv` and `results/walkforward_report.md` |
+| `walkforward_notes.py` | Four notes on the walk-forward, written after it ran (follow-through in and out of sample, V2's Sharpe, the streak, the freeze when the pick is V1): `python walkforward_notes.py` (about 30 s). Writes `results/walkforward_notes.md` |
 | `findings.py` | 8 Dec diagnostics on the 7 Dec in-sample results, kept for the record: `python findings.py` |
 | `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
 | `results/` | CSV results of the runs. The 7 Dec `solo_*`, `pairs_*` and `book_draft_*` files were picked on the folds themselves (in-sample), kept for the record |

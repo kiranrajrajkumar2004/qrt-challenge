@@ -11,6 +11,7 @@ import pairs as pr
 import scoring as sc
 import solo
 import walkforward as wf
+from test_book import reading
 from test_features import synth as synth_rows
 from test_scoring import aligned, synth
 
@@ -333,6 +334,73 @@ def test_pick_rule():
 
 def test_empty_book_calls_one():
     assert bk.book_calls([], 5).tolist() == [1, 1, 1, 1, 1]
+
+
+# ---------------------------------------------------------------- the 8 Dec fixes
+
+def test_fix1_follow_through_never_judged_on_its_own_targets():
+    """Each block's 22 comes from the other blocks; the fold's from the whole window."""
+    X, target, _ = ft_data()
+    d = X["TS"].str[1:].astype(int).to_numpy()
+    block = np.where(d < 36, d // 12, -1)                             # three blocks of 12 dates, then the fold
+    inside = block >= 0
+    x, tables = ft.follow_through_blocks(X, target, block)
+    assert set(tables) == {"window", 0, 1, 2}
+    for b in (0, 1, 2):
+        m = block == b
+        want, table = ft.follow_through(X, target, inside & ~m)
+        assert np.allclose(x[m], want[m], equal_nan=True)
+        pd.testing.assert_frame_equal(tables[b], table)
+        other = target.copy()
+        other[m] = np.random.default_rng(b).normal(0, 50, m.sum())   # block b's own targets change...
+        x2, tables2 = ft.follow_through_blocks(X, other, block)
+        assert np.allclose(x2[m], x[m], equal_nan=True)               # ...but not block b's 22
+        pd.testing.assert_frame_equal(tables2[b], tables[b])
+        for b2 in {0, 1, 2} - {b}:                                    # the blocks measured on b do move
+            assert not np.allclose(tables2[b2]["value"], tables[b2]["value"])
+    full, _ = ft.follow_through(X, target, inside)
+    assert np.allclose(x[~inside], full[~inside], equal_nan=True)     # the fold: measured on the whole window
+    fold_changed = np.where(inside, target, np.random.default_rng(7).normal(0, 50, len(target)))
+    assert np.allclose(ft.follow_through_blocks(X, fold_changed, block)[0], x, equal_nan=True)
+
+
+def test_fix2_silent_rows_call_sign_and_an_empty_book_is_v1():
+    fallback = np.array([0, 1, 0, 1, 0], np.int8)
+    m1 = {"x": np.array([0.9, np.nan, 0.5, np.nan, 0.2]), "direction": MOM}
+    m2 = {"x": np.array([np.nan, np.nan, np.nan, 0.5, 0.3]), "direction": REV}
+    # row 0: m1 votes up; row 1: nobody reads; rows 2-3: the only reading is exactly 0.5 (a vote of 0);
+    # row 4: m1 votes -0.3, m2 (reversal) +0.2, so the sum is below 0
+    assert bk.book_calls([m1, m2], 5, fallback).tolist() == [1, 1, 0, 1, 0]
+    assert bk.book_calls([m1, m2], 5).tolist() == [1, 1, 1, 1, 0]     # without a fallback: the 7 Dec rule
+    assert np.array_equal(bk.book_calls([], 5, fallback), fallback)    # no members: exactly the fallback
+
+
+def test_fix2_book_pnl_and_joining_in_the_window_use_sign_on_silent_rows():
+    dev = long_dev(seed=6)
+    w = sc.window(dev, 300, 899)
+    fallback = (np.random.default_rng(6).uniform(size=len(dev.y)) > 0.5).astype(np.int8)
+    x = np.where(dev.group <= 2, np.random.default_rng(7).uniform(size=len(dev.y)), np.nan)   # silent on groups 3-4
+    c = {"name": "c", "kind": "solo", "group": "all", "x": x, "direction": MOM, "rank_sharpe": 1.0}
+    members, steps = bk.build(w, [c], fallback=fallback)
+    want = sc.daily(w, np.where(dev.group <= 2, sc.feature_calls(x, MOM), fallback))["pnl"].to_numpy()
+    assert np.allclose(bk.book_daily(w, members, fallback)[1].to_numpy(), want)
+    assert np.isclose(steps["book_sharpe_after"].iloc[0], sc.stats(want)["sharpe"])
+
+
+def test_fix3_a_book_that_fails_its_window_gates_gives_way_to_v1():
+    dev = long_dev(seed=8, per_cell=4)
+    w = sc.window(dev, 300, 899)
+    fallback = wf.sign_calls(dev)
+    good = reading(dev, 0.65, 8)                                      # right 65% of the time, half 1 calls
+    long_only = np.where(np.random.default_rng(9).uniform(size=len(dev.y)) < 0.8, 0.9, 0.1)   # 80% 1 calls
+    for x, ok in ((good, True), (long_only, False)):
+        c = {"name": "c", "kind": "solo", "group": "all", "x": x, "direction": MOM, "rank_sharpe": 1.0}
+        members, steps, chk, used = wf.window_book(w, [c], [0.01, 0.02], fallback, draws=200)
+        assert len(members) == 1 and chk["gates_total"] == 8
+        assert (len(used) == 1) == ok, chk
+        assert chk["gate_balance"] == ok
+    members, steps, chk, used = wf.window_book(w, [], [0.01], fallback, draws=200)
+    assert members == [] and used == []                               # nothing passed: the fold uses V1
 
 
 # ---------------------------------------------------------------- steps 2-4 run end to end on a window

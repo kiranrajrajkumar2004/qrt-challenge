@@ -33,6 +33,7 @@ Conventions. DEFAULT marks a choice CLAUDE.md leaves open; Kiran can change it.
 Feature 22, follow-through (rule 1's one exception, 8 Dec), is not in compute(): it needs targets.
 follow_through(X, target, rows) measures it on a picking window's rows only and reads no other
 target. Its row value ranks the allocation's trait within its group on the same TS, like turnover.
+follow_through_blocks (fix 1) gives each window block 22 measured on the window's other blocks.
 """
 from __future__ import annotations
 
@@ -332,3 +333,21 @@ def follow_through(X, target, rows):
     cell = pd.factorize(pd.factorize(X["TS"])[0].astype(np.int64) * 8 + grp)[0]
     x = _pct_within(value, cell)
     return x, table.sort_values(["GROUP", "ALLOCATION"]).reset_index(drop=True)
+
+
+def follow_through_blocks(X, target, block):
+    """Feature 22 for a picking window cut into blocks (fix 1, 8 Dec).
+
+    block: per row of X, its window block (0, 1, 2) or -1 outside the window (the fold).
+    A row in block b gets 22 measured on the window's other blocks, so a pair using 22 is never
+    judged on the targets that measured it. A row outside the window gets 22 measured on the whole
+    window. Only window rows' targets are read. Returns (x for every row of X, the tables:
+    "window" for the whole window, and b for the one measured without block b)."""
+    block = np.asarray(block)
+    inside = block >= 0
+    x, table = follow_through(X, target, inside)
+    tables = {"window": table}
+    for b in np.unique(block[inside]):
+        xb, tables[int(b)] = follow_through(X, target, inside & (block != b))
+        x = np.where(block == b, xb, x)
+    return x, tables

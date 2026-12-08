@@ -12,7 +12,13 @@ conditioner and half or "flip"):
   (DEFAULT). A per-group member needs its group present in all three blocks of the window
   (walkforward.eligible_groups); otherwise that group gets shared members only.
 - A vote is percentile - 0.5, flipped for reversal (scoring.vote); silent rows vote 0. The call is 1
-  if the votes sum to 0 or more (scoring.book_calls). A book with no members calls 1 everywhere.
+  if the votes sum to 0 or more (scoring.book_calls).
+- Fix 2 (8 Dec): given a fallback (walkforward.py passes sign(RET_1)), a row where every member is
+  silent takes the fallback's call, in the window (P&L, correlations, joining) and on the fold, so a
+  book with no members is exactly the fallback. Silent means a vote of 0: no reading, or a reading
+  of exactly 0.5 (DEFAULT, as in the 60/40 gate). Without a fallback the 7 Dec rule stands: such a
+  row calls 1, and a book with no members calls 1 everywhere (kept so the first walk-forward's
+  notes reproduce).
 Versions (CLAUDE.md "Versions and the pick rule"): V2 takes shared candidates only (solo, written
 pairs and sweep pairs whose group set is "all"); V3 takes every candidate; V4 is V3 without the
 sweep pairs. V1, sign(RET_1), has no book (walkforward.py).
@@ -89,21 +95,29 @@ def own_daily(dev, c):
     return sc.daily(dev, sc.feature_calls(c["x"], c["direction"]), mask=rows).set_index("TS")["pnl"]
 
 
-def book_calls(members, n_rows):
-    """The book's calls on every dev row (1 everywhere for an empty book)."""
+def book_calls(members, n_rows, fallback=None):
+    """The book's calls on every dev row. Without a fallback, rows with no votes call 1 (and an empty
+    book calls 1 everywhere); with one, rows where every member is silent take its calls (fix 2)."""
     if not members:
-        return np.ones(n_rows, dtype=np.int8)
-    return sc.book_calls([sc.vote(m["x"], m["direction"]) for m in members])
+        return np.ones(n_rows, dtype=np.int8) if fallback is None else np.asarray(fallback, dtype=np.int8).copy()
+    votes = [sc.vote(m["x"], m["direction"]) for m in members]
+    calls = sc.book_calls(votes)
+    if fallback is not None:
+        silent = np.all([v == 0 for v in votes], axis=0)
+        calls = np.where(silent, np.asarray(fallback, dtype=np.int8), calls).astype(np.int8)
+    return calls
 
 
-def book_daily(dev, members):
-    calls = book_calls(members, len(dev.y))
+def book_daily(dev, members, fallback=None):
+    calls = book_calls(members, len(dev.y), fallback)
     return calls, sc.daily(dev, calls).set_index("TS")["pnl"]
 
 
-def build(dev, cands, corr_max=sc.CORR_MAX):
-    """The joining rule on dev's scored rows (the window). cands carry x. Returns the members and one
-    line per candidate saying what happened."""
+def build(dev, cands, corr_max=sc.CORR_MAX, fallback=None):
+    """The joining rule on dev's scored rows (the window). cands carry x. The first candidate starts
+    the book; with a fallback, the book's P&L (for the correlations and the Sharpe) takes the
+    fallback's calls where every member is silent. Returns the members and one line per candidate
+    saying what happened."""
     members, steps = [], []
     book_pnl, book_sharpe = None, np.nan
     for i, c in enumerate(cands):
@@ -111,7 +125,7 @@ def build(dev, cands, corr_max=sc.CORR_MAX):
                 "direction": c["direction"], "rank_sharpe": c["rank_sharpe"]}
         if not members:
             members.append(c)
-            _, book_pnl = book_daily(dev, members)
+            _, book_pnl = book_daily(dev, members, fallback)
             book_sharpe = sc.stats(book_pnl.to_numpy())["sharpe"]
             steps.append({**line, "corr_with_book": np.nan, "book_sharpe_before": np.nan,
                           "book_sharpe_after": book_sharpe, "joined": True, "why": "first: best floor Sharpe"})
@@ -119,7 +133,7 @@ def build(dev, cands, corr_max=sc.CORR_MAX):
         mine = own_daily(dev, c)
         both = mine.index.intersection(book_pnl.index)
         corr = sc._corr(mine.loc[both].to_numpy(), book_pnl.loc[both].to_numpy())
-        _, trial = book_daily(dev, members + [c])
+        _, trial = book_daily(dev, members + [c], fallback)
         after = sc.stats(trial.to_numpy())["sharpe"]
         ok_corr, ok_up = (not np.isnan(corr)) and corr < corr_max, after > book_sharpe
         joined = ok_corr and ok_up
@@ -132,12 +146,13 @@ def build(dev, cands, corr_max=sc.CORR_MAX):
     return members, pd.DataFrame(steps)
 
 
-def checks(dev, members, cands, trial_sharpes, draws=sc.NULL_DRAWS):
-    """The book's numbers inside its window: the gates, deflated Sharpe against every try of steps
-    2-3 on the window (per-date Sharpes), and PBO over the candidates' daily P&L (a silent date
-    counts 0; DEFAULT)."""
-    calls, pnl = book_daily(dev, members)
-    s = sc.evaluate(dev, calls=calls, draws=draws)["summary"]
+def checks(dev, members, cands, trial_sharpes, draws=sc.NULL_DRAWS, fallback=None, balance_gate=False):
+    """The book's numbers inside its window: the gates (with balance_gate, the 60/40 gate too: fix 3
+    judges the whole book by the member gates), deflated Sharpe against every try of steps 2-3 on
+    the window (per-date Sharpes), and PBO over the candidates' daily P&L (a silent date counts 0;
+    DEFAULT)."""
+    calls, pnl = book_daily(dev, members, fallback)
+    s = sc.evaluate(dev, calls=calls, draws=draws, balance_gate=balance_gate)["summary"]
     dsr, sr0 = sc.deflated_sharpe(pnl.to_numpy(), list(trial_sharpes)) if members else (np.nan, np.nan)
     pbo = np.nan
     if len(cands) > 1:

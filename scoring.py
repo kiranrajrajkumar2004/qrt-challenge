@@ -1,4 +1,5 @@
-"""Scoring for the QRT challenge: everything in CLAUDE.md "How results are scored", fold by fold.
+"""Scoring for the QRT challenge: everything in CLAUDE.md "How results are scored", fold by fold, or
+inside a picking window (window(): rule 3 and "Gates inside a picking window").
 
 Only dev dates are read. Embargo and sealed lines are skipped by the CSV reader, so their returns,
 signed volumes and targets are never parsed (rule 2; the embargo's last targets are sealed returns).
@@ -10,8 +11,18 @@ Conventions. DEFAULT marks a choice CLAUDE.md leaves open; Kiran can change it.
 - A feature value x runs from 0 to 1 (NaN = no reading). Its vote is x - 0.5, flipped for reversal,
   and the call is 1 when the votes sum to 0 or more (the book's rule), so x = 0.5 or NaN calls 1.
 - Buckets: top x >= 0.9, bottom x <= 0.1, middle the rest (DEFAULT: fixed cuts on the 0-1 scale).
-- Gates pool the four folds, except direction, which must hold in every fold.
+- Scored rows and segments. A Dev scores the rows of its "segments": the four folds as loaded, or,
+  in a window() view, the window's three 200-day blocks. Halves: folds 0-1 against folds 2-3; in a
+  window its first 300 days against its last 300 (the dates' half column).
+- Gates pool the scored segments, except direction, which must hold in every segment (every fold,
+  or every block of a window).
   DEFAULT: "low correlation with always 1" is |corr| < 0.4 (the book's cap); a null passes at p < 0.05.
+- 60/40 gate (features and pairs only: evaluate(..., balance_gate=True)): the share of 1 calls among
+  the rows a strategy votes on is between 0.40 and 0.60, both ends included. DEFAULT: a row counts
+  as voted on when its vote is not 0, so rows with no reading (NaN) or a reading of exactly 0.5 are
+  left out, and a positive vote is a 1 call. A tie calls 1 in the solo test, but it moves no book
+  call, and counting ties would put presets like f13pct_k5 (0.5 on a fifth of rows) near 60% by
+  construction. For ready-made calls (a book), every scored row counts.
 - Nulls. Cross-sectional: the target shuffled within each (TS, GROUP) cell, drawn exactly from the
   hypergeometric distribution (DEFAULT 10,000 draws, seed 0). Date-level (the same across a cell or a
   whole TS): every slide of whole dates along time by at least 20 days, wrapping round the scored
@@ -38,6 +49,7 @@ MOMENTUM, REVERSAL = "momentum", "reversal"
 CORR_MAX = 0.4             # DEFAULT: "low correlation with always 1"
 ALPHA = 0.05               # DEFAULT: a null passes at p below this
 HALF_RATIO = 0.5           # the weaker half keeps at least this share of the stronger half's Sharpe
+BALANCE = (0.40, 0.60)     # the 60/40 gate: share of 1 calls among the rows voted on
 BUCKET_CUTS = (0.1, 0.9)   # DEFAULT: bottom x <= 0.1, top x >= 0.9
 NULL_DRAWS, NULL_SEED = 10_000, 0
 PBO_BLOCKS = 16
@@ -47,17 +59,22 @@ PBO_BLOCKS = 16
 
 @dataclass
 class Dev:
-    """Dev rows, their labels and dates. Build with load_dev() or make_dev()."""
-    X: pd.DataFrame       # one row per dev row: raw columns plus date, time, fold
+    """Dev rows, their labels and dates. Build with load_dev() or make_dev(); window() gives a view
+    that scores a picking window instead of the four folds."""
+    X: pd.DataFrame       # one row per dev row: raw columns plus date, time (and fold, as loaded)
     target: np.ndarray    # next-day return
-    dates: pd.DataFrame   # one row per TS, sorted by time: TS, time, fold
+    dates: pd.DataFrame   # one row per TS, sorted by time: TS, time, fold (the segment; -1 = not scored), half
 
     def __post_init__(self):
+        if "half" not in self.dates:                      # folds 0-1 against folds 2-3
+            f = self.dates["fold"].to_numpy()
+            self.dates = self.dates.assign(half=np.where(f < 0, -1, (f >= 2).astype(int)))
         self.y = (self.target > 0).astype(np.int8)       # 1 if target > 0, else 0
         self.date = self.X["date"].to_numpy()             # row -> position in dates
         self.group = self.X["GROUP"].to_numpy()
-        self.fold = self.X["fold"].to_numpy()
-        self.in_folds = self.fold >= 0
+        self.fold = self.dates["fold"].to_numpy()[self.date]   # each row's segment: its fold, or its window block
+        self.in_folds = self.fold >= 0                    # the scored rows
+        self.segments = tuple(int(f) for f in np.unique(self.dates["fold"]) if f >= 0)
 
 
 def make_dev(X, target, order):
@@ -100,6 +117,19 @@ def train_rows(dev, fold):
     return dev.X["time"].to_numpy() < start - EMBARGO_DAYS
 
 
+def window(dev, lo, hi, blocks=3):
+    """A view of dev that scores a picking window: the dates with lo <= time <= hi, cut by time into
+    `blocks` equal blocks (they take the folds' place: one direction in every block) and two equal
+    halves. Every other date is outside (-1) and never scored. X and the targets are shared, not copied."""
+    d = dev.dates[["TS", "time"]].copy()
+    t = d["time"].to_numpy()
+    inside = (t >= lo) & (t <= hi)
+    span = hi - lo + 1
+    d["fold"] = np.where(inside, (t - lo) * blocks // span, -1)
+    d["half"] = np.where(inside, (t - lo) * 2 // span, -1)
+    return Dev(X=dev.X, target=dev.target, dates=d)
+
+
 # ---------------------------------------------------------------- votes and calls
 
 def vote(x, direction):
@@ -140,7 +170,7 @@ def daily(dev, calls, mask=None):
     hits = np.bincount(d, weights=right, minlength=len(dev.dates))
     ones = np.bincount(d, weights=y, minlength=len(dev.dates))
     keep = n > 0
-    out = dev.dates.loc[keep, ["TS", "time", "fold"]].copy()
+    out = dev.dates.loc[keep, ["TS", "time", "fold", "half"]].copy()
     out["rows"] = n[keep]
     out["pnl"] = 2 * (hits[keep] / n[keep] - 0.5)
     out["always1"] = 2 * (ones[keep] / n[keep] - 0.5)
@@ -169,14 +199,15 @@ def _corr(a, b):
 
 
 def fold_table(dev, calls, mask=None):
-    """Per fold and pooled ("all"): accuracy; mean, Sharpe and t of the daily P&L; always 1 on the
-    same dates; the excess over always 1; correlation with always 1; and how each call does."""
+    """Per fold (or window block) and pooled ("all"): accuracy; mean, Sharpe and t of the daily P&L;
+    always 1 on the same dates; the excess over always 1; correlation with always 1; and how each
+    call does."""
     m = _rows(dev, mask)
     c, y, f = np.asarray(calls)[m], dev.y[m], dev.fold[m]
     dl = daily(dev, calls, mask)
     dfold = dl["fold"].to_numpy()
     out = []
-    for fold in (*FOLDS, "all"):
+    for fold in (*dev.segments, "all"):
         rm = np.ones(len(y), bool) if fold == "all" else f == fold
         dm = np.ones(len(dl), bool) if fold == "all" else dfold == fold
         cc, yy = c[rm], y[rm]
@@ -204,7 +235,7 @@ def bucket_table(dev, x, calls, mask=None, cuts=BUCKET_CUTS):
     lo, hi = cuts
     bucket = np.where(xv >= hi, "top", np.where(xv <= lo, "bottom", "middle"))   # NaN -> middle
     out = []
-    for fold in (*FOLDS, "all"):
+    for fold in (*dev.segments, "all"):
         fm = np.ones(len(y), bool) if fold == "all" else f == fold
         for b in ("bottom", "middle", "top"):
             bm = fm & (bucket == b)
@@ -297,19 +328,39 @@ def null_slide(dev, x, direction, mask=None, min_days=EMBARGO_DAYS):
 # ---------------------------------------------------------------- halves and gates
 
 def halves(dl, ratio=HALF_RATIO):
-    """Folds 0-1 against folds 2-3: both Sharpes positive, the weaker at least ratio x the stronger."""
-    a = stats(dl.loc[dl["fold"].isin([0, 1]), "pnl"].to_numpy())["sharpe"]
-    b = stats(dl.loc[dl["fold"].isin([2, 3]), "pnl"].to_numpy())["sharpe"]
+    """First half against second half: both Sharpes positive, the weaker at least ratio x the stronger.
+    The halves are the daily table's half column (folds 0-1 against 2-3; a window's first 300 days
+    against its last 300); a table without it splits folds 0-1 from folds 2-3. The keys keep their
+    fold names: half_01 is the first half, half_23 the second."""
+    if "half" in dl:
+        h = dl["half"].to_numpy()
+    else:
+        f = dl["fold"]
+        h = np.where(f.isin([0, 1]), 0, np.where(f.isin([2, 3]), 1, -1))
+    a = stats(dl.loc[h == 0, "pnl"].to_numpy())["sharpe"]
+    b = stats(dl.loc[h == 1, "pnl"].to_numpy())["sharpe"]
     ok = a > 0 and b > 0 and min(a, b) >= ratio * max(a, b)
     return {"half_01_sharpe": a, "half_23_sharpe": b, "gate_halves": bool(ok)}
 
 
-def gates(table, null_p, halves_result, corr_max=CORR_MAX, alpha=ALPHA):
-    """The pass/fail gates for one direction of one strategy. NaN never passes."""
+def balance(dev, x=None, direction=MOMENTUM, calls=None, mask=None):
+    """The 60/40 reading: the share of 1 calls among the rows a strategy votes on. A feature votes on
+    the rows where its vote is not 0 (a reading other than 0.5), and a positive vote is a 1 call;
+    ready-made calls count every scored row."""
+    m = _rows(dev, mask)
+    if x is None:
+        return _mean(np.asarray(calls)[m] == 1)
+    v = vote(np.asarray(x, dtype=float)[m], direction)
+    return _mean(v[v != 0] > 0)
+
+
+def gates(table, null_p, halves_result, corr_max=CORR_MAX, alpha=ALPHA, balance_share=None):
+    """The pass/fail gates for one direction of one strategy. NaN never passes. With balance_share
+    (features and pairs), the 60/40 gate joins them."""
     per_fold = table[table["fold"] != "all"]
     pooled = table.set_index("fold").loc["all"]
     g = {
-        "gate_direction": bool((per_fold["mean"] > 0).all()),             # this direction wins in every fold
+        "gate_direction": bool((per_fold["mean"] > 0).all()),             # this direction wins in every fold (block)
         "gate_zero_calls_right": bool(pooled["acc_0"] > 0.5),
         "gate_ones_beat_base": bool(pooled["acc_1"] > pooled["base_1"]),
         "gate_zeros_beat_base": bool(pooled["acc_0"] > 1 - pooled["base_1"]),
@@ -317,14 +368,17 @@ def gates(table, null_p, halves_result, corr_max=CORR_MAX, alpha=ALPHA):
         "gate_null": bool(null_p < alpha),
         "gate_halves": halves_result["gate_halves"],
     }
+    if balance_share is not None:
+        g["gate_balance"] = bool(BALANCE[0] <= balance_share <= BALANCE[1])
     g["gates_passed"] = int(sum(g.values()))
     g["gates_total"] = len(g) - 1
     return g
 
 
-def evaluate(dev, x=None, direction=MOMENTUM, calls=None, mask=None, draws=NULL_DRAWS):
+def evaluate(dev, x=None, direction=MOMENTUM, calls=None, mask=None, draws=NULL_DRAWS, balance_gate=False):
     """Everything for one strategy: fold table, buckets (when x is given), daily P&L, the right
-    null, halves and gates. Give a feature (x, direction) or ready-made calls."""
+    null, halves and gates. Give a feature (x, direction) or ready-made calls. balance_gate adds the
+    60/40 gate (features and pairs); the balance share is reported either way."""
     if calls is None:
         calls = feature_calls(x, direction)
     calls = np.asarray(calls, dtype=np.int8)
@@ -336,6 +390,7 @@ def evaluate(dev, x=None, direction=MOMENTUM, calls=None, mask=None, draws=NULL_
     else:
         kind, nres = "shuffle", null_shuffle(dev, calls, mask, draws=draws)
     hv = halves(dl)
+    bal = balance(dev, x, direction, calls, mask)
     pooled = table.set_index("fold").loc["all"]
     summary = {
         "accuracy": pooled["accuracy"], "mean": pooled["mean"], "sharpe": pooled["sharpe"],
@@ -343,8 +398,8 @@ def evaluate(dev, x=None, direction=MOMENTUM, calls=None, mask=None, draws=NULL_
         "excess_mean": pooled["excess_mean"], "excess_t": pooled["excess_t"],
         "corr_always1": pooled["corr_always1"], "share_1": pooled["share_1"],
         "acc_1": pooled["acc_1"], "acc_0": pooled["acc_0"], "base_1": pooled["base_1"],
-        "null": kind, "null_p": nres["p"], "null_draws": len(nres["null"]),
-        **hv, **gates(table, nres["p"], hv),
+        "balance": bal, "null": kind, "null_p": nres["p"], "null_draws": len(nres["null"]),
+        **hv, **gates(table, nres["p"], hv, balance_share=bal if balance_gate else None),
     }
     buckets = bucket_table(dev, x, calls, mask) if x is not None else None
     return {"folds": table, "daily": dl, "buckets": buckets, "summary": summary}

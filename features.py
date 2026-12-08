@@ -29,6 +29,10 @@ Conventions. DEFAULT marks a choice CLAUDE.md leaves open; Kiran can change it.
   days 2..20 (SIGNED_VOLUME_1 is about 74% missing).
 - Streak (12): consecutive days with RET_1's sign, ending at a sign change, a zero or a missing day.
 - Turnover (20) ranks log(MEDIAN_DAILY_TURNOVER) within the group on the same TS.
+
+Feature 22, follow-through (rule 1's one exception, 8 Dec), is not in compute(): it needs targets.
+follow_through(X, target, rows) measures it on a picking window's rows only and reads no other
+target. Its row value ranks the allocation's trait within its group on the same TS, like turnover.
 """
 from __future__ import annotations
 
@@ -42,7 +46,9 @@ KS = (3, 5, 10, 20)
 KS_PRESET = (5, 10, 20)
 KS_MARKET = (1, 3, 5, 10, 20)
 KS_VOL = (3, 5, 10)
-CONDITIONERS = (5, 6, 14, 17, 20)
+CONDITIONERS = (5, 6, 14, 17, 20)      # in compute(); 22 (follow-through) comes from follow_through()
+FT_PRIOR_ROWS = 600                    # follow-through's pull toward its group: (n own + 600 group) / (n + 600)
+FT_MIN_ROWS = 3                        # DEFAULT: fewer window rows (or no spread) -> the group's value
 
 
 # ---------------------------------------------------------------- row-wise helpers (one row per line)
@@ -278,3 +284,51 @@ def compute(X):
 def voting(catalog):
     """Names of the voting features (conditioners never vote alone)."""
     return catalog.loc[catalog["role"] == "vote", "name"].tolist()
+
+
+def _corr_by(key, a, b):
+    """Pearson correlation of a and b within each key, two-pass. Returns (corr, n) per key value."""
+    df = pd.DataFrame({"k": key, "a": a, "b": b})
+    g = df.groupby("k")
+    da = df["a"] - g["a"].transform("mean")
+    db = df["b"] - g["b"].transform("mean")
+    sums = pd.DataFrame({"k": key, "ab": da * db, "aa": da * da, "bb": db * db}).groupby("k").sum()
+    n = g.size()
+    with np.errstate(invalid="ignore", divide="ignore"):
+        corr = sums["ab"] / np.sqrt(sums["aa"] * sums["bb"])
+    ok = (n >= FT_MIN_ROWS) & (sums["aa"] > 0) & (sums["bb"] > 0)
+    return corr.where(ok), n
+
+
+def follow_through(X, target, rows):
+    """Feature 22, follow-through (c), measured on a picking window only (rule 1's one exception).
+
+    rows: boolean mask over X's rows, the window. Only target[rows] is read, so the fold's targets
+    (and the sealed block's, until it is opened) never enter.
+    Per allocation: own = the Pearson correlation of RET_1 and target over its window rows (DEFAULT:
+    Pearson on the raw values), n = those rows; group = the same correlation over all its group's
+    window rows; value = (n x own + 600 x group) / (n + 600). An allocation with fewer than 3 window
+    rows or no spread takes its group's value; a group with no window rows gives no reading (NaN).
+    The row value ranks the allocation's value within its group on the same TS (mid-ranks, as 20),
+    so the top half (above 0.5) is trend-like and the bottom half reverting.
+    Returns (x for every row of X, one line per allocation: GROUP, n, own, group, value)."""
+    rows = np.asarray(rows, dtype=bool)
+    alloc = X["ALLOCATION"].to_numpy()
+    grp = X["GROUP"].to_numpy()
+    r1 = X["RET_1"].to_numpy(dtype=float)[rows]
+    tg = np.asarray(target, dtype=float)[rows]
+    ok = np.isfinite(r1) & np.isfinite(tg)
+    a_w, g_w, r1, tg = alloc[rows][ok], grp[rows][ok], r1[ok], tg[ok]
+    own, n = _corr_by(a_w, r1, tg)
+    gcorr, _ = _corr_by(g_w, r1, tg)
+    table = pd.DataFrame({"ALLOCATION": pd.unique(alloc)})
+    table["GROUP"] = table["ALLOCATION"].map(pd.Series(grp, index=alloc).groupby(level=0).first())
+    table["n"] = table["ALLOCATION"].map(n).fillna(0).astype(int)
+    table["own"] = table["ALLOCATION"].map(own)
+    table["group"] = table["GROUP"].map(gcorr)
+    pulled = (table["n"] * table["own"] + FT_PRIOR_ROWS * table["group"]) / (table["n"] + FT_PRIOR_ROWS)
+    table["value"] = np.where(table["own"].notna(), pulled, table["group"])
+    value = pd.Series(table["value"].to_numpy(), index=table["ALLOCATION"]).reindex(alloc).to_numpy()
+    cell = pd.factorize(pd.factorize(X["TS"])[0].astype(np.int64) * 8 + grp)[0]
+    x = _pct_within(value, cell)
+    return x, table.sort_values(["GROUP", "ALLOCATION"]).reset_index(drop=True)

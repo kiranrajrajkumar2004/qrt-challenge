@@ -6,7 +6,7 @@ Diagnostics only: nothing here is a candidate for the book, and no decision is t
 use the four dev folds. The sealed block stays closed: section 9 reads only the TS, ALLOCATION and
 GROUP columns of its rows (to count allocations), never its returns, signed volumes or targets.
 
-Usage: python findings.py [data folder]   (steps 2-4 must have run first)
+Usage: python findings.py [data folder]   (reads the 7 Dec in-sample results of steps 2-4; kept for the record)
 Writes results/findings_tables.md (also printed). The written summary is results/findings_8dec.md.
 """
 import glob
@@ -43,6 +43,36 @@ GROUP_FAMILIES = ["f12", "f01", "f03a", "f02", "f03b", "f04pct", "f04z", "f04mm"
 GATES = ["gate_halves", "gate_direction", "gate_zero_calls_right", "gate_ones_beat_base",
          "gate_zeros_beat_base", "gate_low_beta", "gate_null"]
 RESULTS = os.path.join(sc.HERE, "results")
+# The 7 Dec sweep's conditioner columns (feature 22 came later, with the walk-forward).
+OLD_COND_COLS = ("f05", "f06_k3", "f06_k5", "f06_k10", "f14_k3", "f14_k5", "f14_k10", "f17", "f20")
+
+
+def old_candidates(dev, F):
+    """The 7 Dec in-sample candidates from results/solo_picks.csv, pairs_written.csv and pairs_sweep.csv
+    (book.py's loader before the walk-forward): name, x on its rows (NaN elsewhere), direction and
+    the Sharpe it is ranked by."""
+    out = []
+
+    def rows_of(group):
+        return np.ones(len(dev.y), bool) if str(group) == "all" else dev.group == int(group)
+
+    solo = pd.read_csv(os.path.join(RESULTS, "solo_picks.csv"), dtype={"group": str})
+    for _, r in solo[solo["passed"]].iterrows():
+        x = np.where(rows_of(r["group"]), F[r["name"]].to_numpy(), np.nan)
+        out.append({"name": f"{r['name']}|{r['group']}", "kind": "solo", "group": r["group"], "x": x,
+                    "direction": r["direction"], "rank_sharpe": r["floor_sharpe"]})
+    for file in ("pairs_written.csv", "pairs_sweep.csv"):
+        t = pd.read_csv(os.path.join(RESULTS, file), dtype={"group": str})
+        for _, r in t[t["joins"]].iterrows():
+            rows = rows_of(r["group"])
+            if r["half"] == "flip":
+                x = pr.flipped(F[r["feature_col"]].to_numpy(), F[r["cond"]].to_numpy())
+            else:
+                rows = rows & pr.in_half(F[r["cond"]].to_numpy(), r["half"])
+                x = F[r["feature_col"]].to_numpy()
+            out.append({"name": f"{r['pair']}|{r['group']}", "kind": r["kind"], "group": r["group"],
+                        "x": np.where(rows, x, np.nan), "direction": r["direction"], "rank_sharpe": r["sharpe"]})
+    return sorted(out, key=lambda c: -c["rank_sharpe"])
 
 
 # ---------------------------------------------------------------- helpers
@@ -202,7 +232,7 @@ def conditions(dev, F, sw, sign):
     rows = []
     for gs in GROUP_SETS:
         gm = in_set(dev, gs)
-        for cond in pr.COND_COLS:
+        for cond in OLD_COND_COLS:
             v = F[cond].to_numpy()
             top, bottom = gm & pr.in_half(v, "top"), gm & pr.in_half(v, "bottom")
             a = sc.daily(dev, sign, mask=top)["pnl"].to_numpy()
@@ -325,7 +355,7 @@ def run(folder):
     t0 = time.time()
     dev = sc.load_dev(folder)
     F, _ = ft.compute(dev.X)
-    cands = {c["name"]: c for c in bk.candidates(dev, F)}
+    cands = {c["name"]: c for c in old_candidates(dev, F)}
     calls, vt = versions(dev, cands)
     sign = calls[SIGN]
     accs, gaps = per_group(dev, calls)

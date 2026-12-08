@@ -21,10 +21,14 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `benchmark_submission.ipynb` | QRT's LightGBM benchmark. It reads `X_train.csv` etc. (edit the paths) and writes `ROW_ID,target` (the wrong header for a submission). It scores 52.22% in its own date-mixed cross-validation and 0.5079 on the public board |
 | `qrt_date_order.csv` | Rebuilt time order of the training dates, and the split (below) |
 | `qrt_order_split.py` | Rebuilds `qrt_date_order.csv` from X_train without reading targets: `python qrt_order_split.py . qrt_date_order.csv` |
-| `scoring.py` | Everything in "How results are scored", fold by fold. Reads dev rows only: embargo and sealed lines are never parsed. Choices this file leaves open are marked DEFAULT in its docstring |
+| `scoring.py` | Everything in "How results are scored", fold by fold, or inside a picking window (`window`). Reads dev rows only: embargo and sealed lines are never parsed. Choices this file leaves open are marked DEFAULT in its docstring |
 | `baselines.py` | Step 1: scores always 1, `sign(RET_1)` both ways, and QRT's LightGBM (walk-forward, yardstick only), all groups and per group: `python baselines.py` (about 40 s). Writes `results/baselines_*.csv` |
-| `test_scoring.py` | Checks `scoring.py` on made-up data with known answers: `python test_scoring.py` |
-| `results/` | CSV results of the runs |
+| `features.py` | Features 1–21 (`compute`, no targets), and feature 22, follow-through, measured on a picking window only (`follow_through`) |
+| `solo.py`, `pairs.py`, `book.py` | Steps 2–4 (solo test; pairs and sweep; the book), each run inside one picking window. Libraries: `walkforward.py` runs them |
+| `walkforward.py` | The walk-forward: picks each fold on its 600-day window, scores the fold, applies the pick rule: `python walkforward.py` (about 15 min on 12 workers). Writes `results/walkforward_*.csv` and `results/walkforward_report.md` |
+| `findings.py` | 8 Dec diagnostics on the 7 Dec in-sample results, kept for the record: `python findings.py` |
+| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
+| `results/` | CSV results of the runs. The 7 Dec `solo_*`, `pairs_*` and `book_draft_*` files were picked on the folds themselves (in-sample), kept for the record |
 
 ## The data
 - A row is one allocation (a systematic strategy) on one date `TS`. There are 278 allocations in 4 `GROUP`s; an allocation never changes group.

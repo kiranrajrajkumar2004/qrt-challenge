@@ -102,7 +102,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 
 **Follow-through (added 8 Dec; rule 1's one exception)**
 
-22. Follow-through (c): the correlation between `RET_1` and `target` over the allocation's rows in the picking window, pulled toward its group's value: (n × own + 600 × group) / (n + 600), where n is the allocation's rows in the window and group is the same correlation over all the group's rows in the window. Measured only on the picking window: never on the fold, and never on the sealed block before it is opened. Top half within its group = trend-like; bottom half = reverting.
+22. Follow-through (c): the correlation between `RET_1` and `target` over the allocation's rows in the picking window, pulled toward its group's value: (n × own + 600 × group) / (n + 600), where n is the allocation's rows in the window and group is the same correlation over all the group's rows in the window. Measured only on the picking window: never on the fold, and never on the sealed block before it is opened. Inside the window, each 200-day block's rows use 22 measured on the window's other two blocks; the fold uses 22 measured on the whole window (fix 1, 8 Dec). Top half within its group = trend-like; bottom half = reverting.
 
 Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), distance from the k-day high, skew, kurtosis and the 20-day autocorrelation, raw `RET_2` to `RET_20`, raw signed volumes. Also dropped on 7 Dec: usual follow-through and hit rate, which came from training history. Their 20-day versions are the noisy 20-day autocorrelation (already dropped) and the up-day count at k = 20 (11). Follow-through came back on 8 Dec as 22, measured on the picking window only.
 
@@ -120,7 +120,7 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 ## The book (no model; decided 7 Dec)
 - Members: the features and pairs that passed, each with its direction (momentum or reversal) and lookback picked on the floor.
 - A member's vote on a row is its percentile minus 0.5, flipped for reversal, so a 95th-percentile reading counts nine times a 55th. A pair votes like its direction feature, switched or flipped by its partner as its reason says.
-- The call is 1 if the votes sum to 0 or more, else 0.
+- The call is 1 if the votes sum to 0 or more, else 0. Where every member is silent, the call is `sign(RET_1)` (fix 2, 8 Dec).
 - Joining: start with the member with the best floor Sharpe. Add the next only if its daily P&L correlation with the book is under 0.4 and it raises the book's Sharpe in the picking window (rule 3).
 - Features 4 and 13 join only as their z-score version, one vote per idea (the all-presets gate below).
 
@@ -149,6 +149,7 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 - Halves become the window's first 300 days against its last 300 (both positive, the weaker keeps at least half the stronger's Sharpe).
 - Nulls, fakes, floors, correlations, Sharpe, book joining, DSR and PBO are all computed inside the window only.
 - A per-group member needs its group present in all three blocks; otherwise that group gets shared members only.
+- The whole book must pass these gates too, or that window uses V1 (fix 3, 8 Dec).
 
 ## Versions and the pick rule (written 8 Dec, before the walk-forward ran)
 - V1: `sign(RET_1)` on every row. No picking.
@@ -157,10 +158,18 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 - V4: V3 without the sweep pairs.
 - Pick rule: score every version on the 813 fold days, each fold picked from its own window. Among V2–V4, keep those whose mean daily P&L beats V1's in at least 3 of the 4 folds. If none are left, the pick is V1. Otherwise the pick is the one with the highest pooled t against V1 (its daily P&L minus V1's). On a tie, the one with fewer members.
 
+## Walk-forward fixes (Kiran, 8 Dec, after the first walk-forward; written before the rerun)
+The first walk-forward picked V1. Two flaws in the picking held the books back. These fixes are made once, before one rerun; V1–V4 and the pick rule stay as written above.
+1. **Follow-through (22) inside a window.** For each of the window's three 200-day blocks, 22 is measured on the window's other two blocks, so a pair using 22 is never judged on the targets that measured it. The fold still uses 22 measured on the whole window.
+2. **Rows with no vote.** Where every book member is silent, the call is `sign(RET_1)`, not 1. The book's in-window P&L, correlations and joining use this too, so a book with no members is exactly V1.
+3. **Book gates.** The whole book must pass the same gates as a member inside its window, including 60/40 and low beta (correlation with always 1 under 0.4). If it fails, that window uses V1.
+4. **Report.** As before, plus each version's share of 1 calls and its correlation with always 1 on the folds.
+
 ## Plan (revised 8 Dec: walk-forward)
 1. Mon 7 Dec (done): the scoring script (everything in "How results are scored", fold by fold) and the baselines: always 1, `sign(RET_1)`, and QRT's example model as a yardstick only, never a candidate. `submission_all_ones.csv` submitted once.
 2. Mon 7 – Tue 8 Dec (done, in-sample): features 1–21, the solo test, pairs P1–P5, the sweep and a draft book. They picked every lookback, direction, pair and member from all four folds together, so their fold scores are in-sample, and the dev days before fold 0 were never used. Kept for the record only.
-3. Tue 8 – Wed 9 Dec: the walk-forward. Steps 2–4 (solo, pairs, book) pick on each fold's 600-day window, for each version; each fold is then scored with its own window's book. The pick rule chooses the version.
+3. Tue 8 – Wed 9 Dec: the walk-forward. Steps 2–4 (solo, pairs, book) pick on each fold's 600-day window, for each version; each fold is then scored with its own window's book. The pick rule chooses the version. The first run picked V1.
+   - 3b. Tue 8 Dec: one rerun with the walk-forward fixes (above), on branch `walk-forward-fix`; same versions and pick rule.
 4. Thu 10 Dec, freeze: run the picked version on the 600 days before the sealed block (`time` 1416–2015). Save the book (members, directions, lookbacks, follow-through values) to `results/frozen_book.json`. Put the SHA-256 of the code files and that file in CLAUDE.md. Commit.
 5. Fri 11 Dec: run the sealed block once with the frozen book. No changes after.
 6. Sat 12 Dec: re-pick on the latest 600 days (`time` 1886–2485, sealed block included), call the test rows, write the submission file (`ROW_ID,prediction`, 31,870 rows, same order as X_test). Kiran submits and selects it by hand.

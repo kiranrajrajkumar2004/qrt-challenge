@@ -1,0 +1,441 @@
+conditioner,half,group,tier,thirds_ok,all_ok,passes
+group's way,the same way as today,1,under 0.1%,False,False,False
+group's way,the same way as today,1,0.1-0.25%,False,False,False
+group's way,the same way as today,1,0.25-0.5%,False,False,False
+group's way,the same way as today,1,0.5% or more,False,False,False
+group's way,the same way as today,2,under 0.1%,False,False,False
+group's way,the same way as today,2,0.1-0.25%,False,False,False
+group's way,the same way as today,2,0.25-0.5%,False,False,False
+group's way,the same way as today,2,0.5% or more,False,False,False
+group's way,the same way as today,3,under 0.1%,False,False,False
+group's way,the same way as today,3,0.1-0.25%,False,False,False
+group's way,the same way as today,3,0.25-0.5%,False,False,False
+group's way,the same way as today,3,0.5% or more,False,False,False
+group's way,the same way as today,4,under 0.1%,False,False,False
+group's way,the same way as today,4,0.1-0.25%,False,False,False
+group's way,the same way as today,4,0.25-0.5%,False,False,False
+group's way,the same way as today,4,0.5% or more,False,False,False
+group's way,the same way as today,all,under 0.1%,False,False,False
+group's way,the same way as today,all,0.1-0.25%,False,False,False
+group's way,the same way as today,all,0.25-0.5%,False,False,False
+group's way,the same way as today,all,0.5% or more,False,False,False
+group's way,the other way,1,under 0.1%,False,False,False
+group's way,the other way,1,0.1-0.25%,False,False,False
+group's way,the other way,1,0.25-0.5%,False,False,False
+group's way,the other way,1,0.5% or more,False,False,False
+group's way,the other way,2,under 0.1%,False,False,False
+group's way,the other way,2,0.1-0.25%,False,False,False
+group's way,the other way,2,0.25-0.5%,False,False,False
+group's way,the other way,2,0.5% or more,False,False,False
+group's way,the other way,3,under 0.1%,False,False,False
+group's way,the other way,3,0.1-0.25%,False,False,False
+group's way,the other way,3,0.25-0.5%,False,False,False
+group's way,the other way,3,0.5% or more,False,False,False
+group's way,the other way,4,under 0.1%,False,False,False
+group's way,the other way,4,0.1-0.25%,False,False,False
+group's way,the other way,4,0.25-0.5%,False,False,False
+group's way,the other way,4,0.5% or more,False,False,False
+group's way,the other way,all,under 0.1%,False,False,False
+group's way,the other way,all,0.1-0.25%,False,False,False
+group's way,the other way,all,0.25-0.5%,False,False,False
+group's way,the other way,all,0.5% or more,False,False,False
+other groups' way,the same way as today,1,under 0.1%,False,False,False
+other groups' way,the same way as today,1,0.1-0.25%,False,False,False
+other groups' way,the same way as today,1,0.25-0.5%,False,False,False
+other groups' way,the same way as today,1,0.5% or more,False,False,False
+other groups' way,the same way as today,2,under 0.1%,False,False,False
+other groups' way,the same way as today,2,0.1-0.25%,False,False,False
+other groups' way,the same way as today,2,0.25-0.5%,False,False,False
+other groups' way,the same way as today,2,0.5% or more,False,False,False
+other groups' way,the same way as today,3,under 0.1%,False,False,False
+other groups' way,the same way as today,3,0.1-0.25%,False,False,False
+other groups' way,the same way as today,3,0.25-0.5%,False,False,False
+other groups' way,the same way as today,3,0.5% or more,False,False,False
+other groups' way,the same way as today,4,under 0.1%,False,False,False
+other groups' way,the same way as today,4,0.1-0.25%,False,False,False
+other groups' way,the same way as today,4,0.25-0.5%,False,False,False
+other groups' way,the same way as today,4,0.5% or more,False,False,False
+other groups' way,the same way as today,all,under 0.1%,False,False,False
+other groups' way,the same way as today,all,0.1-0.25%,False,False,False
+other groups' way,the same way as today,all,0.25-0.5%,False,False,False
+other groups' way,the same way as today,all,0.5% or more,False,False,False
+other groups' way,the other way,1,under 0.1%,False,False,False
+other groups' way,the other way,1,0.1-0.25%,False,False,False
+other groups' way,the other way,1,0.25-0.5%,False,False,False
+other groups' way,the other way,1,0.5% or more,False,False,False
+other groups' way,the other way,2,under 0.1%,False,False,False
+other groups' way,the other way,2,0.1-0.25%,False,False,False
+other groups' way,the other way,2,0.25-0.5%,False,False,False
+other groups' way,the other way,2,0.5% or more,False,False,False
+other groups' way,the other way,3,under 0.1%,False,False,False
+other groups' way,the other way,3,0.1-0.25%,False,False,False
+other groups' way,the other way,3,0.25-0.5%,False,False,False
+other groups' way,the other way,3,0.5% or more,False,False,False
+other groups' way,the other way,4,under 0.1%,False,False,False
+other groups' way,the other way,4,0.1-0.25%,False,False,False
+other groups' way,the other way,4,0.25-0.5%,False,False,False
+other groups' way,the other way,4,0.5% or more,False,False,False
+other groups' way,the other way,all,under 0.1%,False,False,False
+other groups' way,the other way,all,0.1-0.25%,False,False,False
+other groups' way,the other way,all,0.25-0.5%,False,False,False
+other groups' way,the other way,all,0.5% or more,False,False,False
+yesterday's way,the same way as today,1,under 0.1%,False,False,False
+yesterday's way,the same way as today,1,0.1-0.25%,False,False,False
+yesterday's way,the same way as today,1,0.25-0.5%,False,False,False
+yesterday's way,the same way as today,1,0.5% or more,False,False,False
+yesterday's way,the same way as today,2,under 0.1%,False,False,False
+yesterday's way,the same way as today,2,0.1-0.25%,False,False,False
+yesterday's way,the same way as today,2,0.25-0.5%,False,False,False
+yesterday's way,the same way as today,2,0.5% or more,False,False,False
+yesterday's way,the same way as today,3,under 0.1%,False,False,False
+yesterday's way,the same way as today,3,0.1-0.25%,False,False,False
+yesterday's way,the same way as today,3,0.25-0.5%,False,False,False
+yesterday's way,the same way as today,3,0.5% or more,False,False,False
+yesterday's way,the same way as today,4,under 0.1%,False,False,False
+yesterday's way,the same way as today,4,0.1-0.25%,False,False,False
+yesterday's way,the same way as today,4,0.25-0.5%,False,False,False
+yesterday's way,the same way as today,4,0.5% or more,False,False,False
+yesterday's way,the same way as today,all,under 0.1%,False,False,False
+yesterday's way,the same way as today,all,0.1-0.25%,False,False,False
+yesterday's way,the same way as today,all,0.25-0.5%,False,False,False
+yesterday's way,the same way as today,all,0.5% or more,False,False,False
+yesterday's way,the other way,1,under 0.1%,False,False,False
+yesterday's way,the other way,1,0.1-0.25%,False,False,False
+yesterday's way,the other way,1,0.25-0.5%,False,False,False
+yesterday's way,the other way,1,0.5% or more,False,False,False
+yesterday's way,the other way,2,under 0.1%,False,False,False
+yesterday's way,the other way,2,0.1-0.25%,False,False,False
+yesterday's way,the other way,2,0.25-0.5%,False,False,False
+yesterday's way,the other way,2,0.5% or more,False,False,False
+yesterday's way,the other way,3,under 0.1%,False,False,False
+yesterday's way,the other way,3,0.1-0.25%,False,False,False
+yesterday's way,the other way,3,0.25-0.5%,False,False,False
+yesterday's way,the other way,3,0.5% or more,False,False,False
+yesterday's way,the other way,4,under 0.1%,False,False,False
+yesterday's way,the other way,4,0.1-0.25%,False,False,False
+yesterday's way,the other way,4,0.25-0.5%,False,False,False
+yesterday's way,the other way,4,0.5% or more,False,False,False
+yesterday's way,the other way,all,under 0.1%,False,False,False
+yesterday's way,the other way,all,0.1-0.25%,False,False,False
+yesterday's way,the other way,all,0.25-0.5%,False,False,False
+yesterday's way,the other way,all,0.5% or more,False,False,False
+5-day trend before,the same way as today,1,under 0.1%,False,False,False
+5-day trend before,the same way as today,1,0.1-0.25%,False,False,False
+5-day trend before,the same way as today,1,0.25-0.5%,False,False,False
+5-day trend before,the same way as today,1,0.5% or more,False,False,False
+5-day trend before,the same way as today,2,under 0.1%,False,False,False
+5-day trend before,the same way as today,2,0.1-0.25%,False,False,False
+5-day trend before,the same way as today,2,0.25-0.5%,False,False,False
+5-day trend before,the same way as today,2,0.5% or more,False,False,False
+5-day trend before,the same way as today,3,under 0.1%,True,False,False
+5-day trend before,the same way as today,3,0.1-0.25%,False,False,False
+5-day trend before,the same way as today,3,0.25-0.5%,False,False,False
+5-day trend before,the same way as today,3,0.5% or more,False,False,False
+5-day trend before,the same way as today,4,under 0.1%,False,False,False
+5-day trend before,the same way as today,4,0.1-0.25%,False,False,False
+5-day trend before,the same way as today,4,0.25-0.5%,False,False,False
+5-day trend before,the same way as today,4,0.5% or more,False,False,False
+5-day trend before,the same way as today,all,under 0.1%,False,False,False
+5-day trend before,the same way as today,all,0.1-0.25%,False,False,False
+5-day trend before,the same way as today,all,0.25-0.5%,False,False,False
+5-day trend before,the same way as today,all,0.5% or more,False,False,False
+5-day trend before,the other way,1,under 0.1%,False,False,False
+5-day trend before,the other way,1,0.1-0.25%,False,False,False
+5-day trend before,the other way,1,0.25-0.5%,False,False,False
+5-day trend before,the other way,1,0.5% or more,False,False,False
+5-day trend before,the other way,2,under 0.1%,False,False,False
+5-day trend before,the other way,2,0.1-0.25%,False,False,False
+5-day trend before,the other way,2,0.25-0.5%,False,False,False
+5-day trend before,the other way,2,0.5% or more,False,False,False
+5-day trend before,the other way,3,under 0.1%,False,False,False
+5-day trend before,the other way,3,0.1-0.25%,False,False,False
+5-day trend before,the other way,3,0.25-0.5%,False,False,False
+5-day trend before,the other way,3,0.5% or more,False,False,False
+5-day trend before,the other way,4,under 0.1%,False,False,False
+5-day trend before,the other way,4,0.1-0.25%,False,False,False
+5-day trend before,the other way,4,0.25-0.5%,False,False,False
+5-day trend before,the other way,4,0.5% or more,False,False,False
+5-day trend before,the other way,all,under 0.1%,False,False,False
+5-day trend before,the other way,all,0.1-0.25%,False,False,False
+5-day trend before,the other way,all,0.25-0.5%,False,False,False
+5-day trend before,the other way,all,0.5% or more,False,False,False
+20-day trend before,the same way as today,1,under 0.1%,False,False,False
+20-day trend before,the same way as today,1,0.1-0.25%,False,False,False
+20-day trend before,the same way as today,1,0.25-0.5%,False,False,False
+20-day trend before,the same way as today,1,0.5% or more,False,False,False
+20-day trend before,the same way as today,2,under 0.1%,False,False,False
+20-day trend before,the same way as today,2,0.1-0.25%,False,False,False
+20-day trend before,the same way as today,2,0.25-0.5%,False,False,False
+20-day trend before,the same way as today,2,0.5% or more,False,False,False
+20-day trend before,the same way as today,3,under 0.1%,False,False,False
+20-day trend before,the same way as today,3,0.1-0.25%,False,False,False
+20-day trend before,the same way as today,3,0.25-0.5%,False,False,False
+20-day trend before,the same way as today,3,0.5% or more,False,False,False
+20-day trend before,the same way as today,4,under 0.1%,False,False,False
+20-day trend before,the same way as today,4,0.1-0.25%,False,False,False
+20-day trend before,the same way as today,4,0.25-0.5%,False,False,False
+20-day trend before,the same way as today,4,0.5% or more,False,False,False
+20-day trend before,the same way as today,all,under 0.1%,False,False,False
+20-day trend before,the same way as today,all,0.1-0.25%,False,False,False
+20-day trend before,the same way as today,all,0.25-0.5%,False,False,False
+20-day trend before,the same way as today,all,0.5% or more,False,False,False
+20-day trend before,the other way,1,under 0.1%,False,False,False
+20-day trend before,the other way,1,0.1-0.25%,False,False,False
+20-day trend before,the other way,1,0.25-0.5%,False,False,False
+20-day trend before,the other way,1,0.5% or more,False,False,False
+20-day trend before,the other way,2,under 0.1%,False,False,False
+20-day trend before,the other way,2,0.1-0.25%,False,False,False
+20-day trend before,the other way,2,0.25-0.5%,False,False,False
+20-day trend before,the other way,2,0.5% or more,False,False,False
+20-day trend before,the other way,3,under 0.1%,False,False,False
+20-day trend before,the other way,3,0.1-0.25%,False,False,False
+20-day trend before,the other way,3,0.25-0.5%,False,False,False
+20-day trend before,the other way,3,0.5% or more,False,False,False
+20-day trend before,the other way,4,under 0.1%,False,False,False
+20-day trend before,the other way,4,0.1-0.25%,False,False,False
+20-day trend before,the other way,4,0.25-0.5%,False,False,False
+20-day trend before,the other way,4,0.5% or more,False,False,False
+20-day trend before,the other way,all,under 0.1%,False,False,False
+20-day trend before,the other way,all,0.1-0.25%,False,False,False
+20-day trend before,the other way,all,0.25-0.5%,False,False,False
+20-day trend before,the other way,all,0.5% or more,False,False,False
+flow yesterday,the same way as today,1,under 0.1%,False,False,False
+flow yesterday,the same way as today,1,0.1-0.25%,False,False,False
+flow yesterday,the same way as today,1,0.25-0.5%,False,False,False
+flow yesterday,the same way as today,1,0.5% or more,False,False,False
+flow yesterday,the same way as today,2,under 0.1%,False,False,False
+flow yesterday,the same way as today,2,0.1-0.25%,False,False,False
+flow yesterday,the same way as today,2,0.25-0.5%,False,False,False
+flow yesterday,the same way as today,2,0.5% or more,False,False,False
+flow yesterday,the same way as today,3,under 0.1%,False,False,False
+flow yesterday,the same way as today,3,0.1-0.25%,False,False,False
+flow yesterday,the same way as today,3,0.25-0.5%,False,False,False
+flow yesterday,the same way as today,3,0.5% or more,False,False,False
+flow yesterday,the same way as today,4,under 0.1%,False,False,False
+flow yesterday,the same way as today,4,0.1-0.25%,False,False,False
+flow yesterday,the same way as today,4,0.25-0.5%,False,False,False
+flow yesterday,the same way as today,4,0.5% or more,False,False,False
+flow yesterday,the same way as today,all,under 0.1%,False,False,False
+flow yesterday,the same way as today,all,0.1-0.25%,False,False,False
+flow yesterday,the same way as today,all,0.25-0.5%,False,False,False
+flow yesterday,the same way as today,all,0.5% or more,False,False,False
+flow yesterday,the other way,1,under 0.1%,False,False,False
+flow yesterday,the other way,1,0.1-0.25%,False,False,False
+flow yesterday,the other way,1,0.25-0.5%,False,False,False
+flow yesterday,the other way,1,0.5% or more,False,False,False
+flow yesterday,the other way,2,under 0.1%,False,False,False
+flow yesterday,the other way,2,0.1-0.25%,False,False,False
+flow yesterday,the other way,2,0.25-0.5%,False,False,False
+flow yesterday,the other way,2,0.5% or more,False,False,False
+flow yesterday,the other way,3,under 0.1%,False,False,False
+flow yesterday,the other way,3,0.1-0.25%,False,False,False
+flow yesterday,the other way,3,0.25-0.5%,False,False,False
+flow yesterday,the other way,3,0.5% or more,False,False,False
+flow yesterday,the other way,4,under 0.1%,False,False,False
+flow yesterday,the other way,4,0.1-0.25%,False,False,False
+flow yesterday,the other way,4,0.25-0.5%,False,False,False
+flow yesterday,the other way,4,0.5% or more,False,False,False
+flow yesterday,the other way,all,under 0.1%,False,False,False
+flow yesterday,the other way,all,0.1-0.25%,False,False,False
+flow yesterday,the other way,all,0.25-0.5%,False,False,False
+flow yesterday,the other way,all,0.5% or more,False,False,False
+flow today,the same way as today,1,under 0.1%,True,False,False
+flow today,the same way as today,1,0.1-0.25%,True,False,False
+flow today,the same way as today,1,0.25-0.5%,False,False,False
+flow today,the same way as today,1,0.5% or more,False,False,False
+flow today,the same way as today,2,under 0.1%,False,False,False
+flow today,the same way as today,2,0.1-0.25%,False,False,False
+flow today,the same way as today,2,0.25-0.5%,False,False,False
+flow today,the same way as today,2,0.5% or more,False,False,False
+flow today,the same way as today,3,under 0.1%,False,False,False
+flow today,the same way as today,3,0.1-0.25%,False,False,False
+flow today,the same way as today,3,0.25-0.5%,False,False,False
+flow today,the same way as today,3,0.5% or more,False,False,False
+flow today,the same way as today,4,under 0.1%,False,False,False
+flow today,the same way as today,4,0.1-0.25%,False,False,False
+flow today,the same way as today,4,0.25-0.5%,False,False,False
+flow today,the same way as today,4,0.5% or more,False,False,False
+flow today,the same way as today,all,under 0.1%,False,False,False
+flow today,the same way as today,all,0.1-0.25%,False,False,False
+flow today,the same way as today,all,0.25-0.5%,False,False,False
+flow today,the same way as today,all,0.5% or more,False,False,False
+flow today,the other way,1,under 0.1%,False,False,False
+flow today,the other way,1,0.1-0.25%,False,False,False
+flow today,the other way,1,0.25-0.5%,False,False,False
+flow today,the other way,1,0.5% or more,True,False,False
+flow today,the other way,2,under 0.1%,False,False,False
+flow today,the other way,2,0.1-0.25%,False,False,False
+flow today,the other way,2,0.25-0.5%,False,False,False
+flow today,the other way,2,0.5% or more,False,False,False
+flow today,the other way,3,under 0.1%,False,False,False
+flow today,the other way,3,0.1-0.25%,False,False,False
+flow today,the other way,3,0.25-0.5%,False,False,False
+flow today,the other way,3,0.5% or more,False,False,False
+flow today,the other way,4,under 0.1%,False,False,False
+flow today,the other way,4,0.1-0.25%,False,False,False
+flow today,the other way,4,0.25-0.5%,False,False,False
+flow today,the other way,4,0.5% or more,False,False,False
+flow today,the other way,all,under 0.1%,False,False,False
+flow today,the other way,all,0.1-0.25%,False,False,False
+flow today,the other way,all,0.25-0.5%,False,False,False
+flow today,the other way,all,0.5% or more,False,False,False
+2-sd day,2 sd or more,1,under 0.1%,True,False,False
+2-sd day,2 sd or more,1,0.1-0.25%,False,False,False
+2-sd day,2 sd or more,1,0.25-0.5%,False,False,False
+2-sd day,2 sd or more,1,0.5% or more,False,False,False
+2-sd day,2 sd or more,2,under 0.1%,True,False,False
+2-sd day,2 sd or more,2,0.1-0.25%,False,False,False
+2-sd day,2 sd or more,2,0.25-0.5%,False,False,False
+2-sd day,2 sd or more,2,0.5% or more,False,False,False
+2-sd day,2 sd or more,3,under 0.1%,True,False,False
+2-sd day,2 sd or more,3,0.1-0.25%,False,False,False
+2-sd day,2 sd or more,3,0.25-0.5%,False,False,False
+2-sd day,2 sd or more,3,0.5% or more,False,False,False
+2-sd day,2 sd or more,4,under 0.1%,True,False,False
+2-sd day,2 sd or more,4,0.1-0.25%,False,False,False
+2-sd day,2 sd or more,4,0.25-0.5%,False,False,False
+2-sd day,2 sd or more,4,0.5% or more,False,False,False
+2-sd day,2 sd or more,all,under 0.1%,True,False,False
+2-sd day,2 sd or more,all,0.1-0.25%,False,False,False
+2-sd day,2 sd or more,all,0.25-0.5%,False,False,False
+2-sd day,2 sd or more,all,0.5% or more,False,False,False
+2-sd day,under 2 sd,1,under 0.1%,False,False,False
+2-sd day,under 2 sd,1,0.1-0.25%,False,False,False
+2-sd day,under 2 sd,1,0.25-0.5%,False,False,False
+2-sd day,under 2 sd,1,0.5% or more,False,False,False
+2-sd day,under 2 sd,2,under 0.1%,False,False,False
+2-sd day,under 2 sd,2,0.1-0.25%,False,False,False
+2-sd day,under 2 sd,2,0.25-0.5%,False,False,False
+2-sd day,under 2 sd,2,0.5% or more,False,False,False
+2-sd day,under 2 sd,3,under 0.1%,False,False,False
+2-sd day,under 2 sd,3,0.1-0.25%,False,False,False
+2-sd day,under 2 sd,3,0.25-0.5%,False,False,False
+2-sd day,under 2 sd,3,0.5% or more,False,False,False
+2-sd day,under 2 sd,4,under 0.1%,False,False,False
+2-sd day,under 2 sd,4,0.1-0.25%,False,False,False
+2-sd day,under 2 sd,4,0.25-0.5%,False,False,False
+2-sd day,under 2 sd,4,0.5% or more,False,False,False
+2-sd day,under 2 sd,all,under 0.1%,False,False,False
+2-sd day,under 2 sd,all,0.1-0.25%,False,False,False
+2-sd day,under 2 sd,all,0.25-0.5%,False,False,False
+2-sd day,under 2 sd,all,0.5% or more,False,False,False
+streak of 3,3 days the same way,1,under 0.1%,False,False,False
+streak of 3,3 days the same way,1,0.1-0.25%,False,False,False
+streak of 3,3 days the same way,1,0.25-0.5%,False,False,False
+streak of 3,3 days the same way,1,0.5% or more,False,False,False
+streak of 3,3 days the same way,2,under 0.1%,False,False,False
+streak of 3,3 days the same way,2,0.1-0.25%,False,False,False
+streak of 3,3 days the same way,2,0.25-0.5%,False,False,False
+streak of 3,3 days the same way,2,0.5% or more,False,False,False
+streak of 3,3 days the same way,3,under 0.1%,True,False,False
+streak of 3,3 days the same way,3,0.1-0.25%,False,False,False
+streak of 3,3 days the same way,3,0.25-0.5%,False,False,False
+streak of 3,3 days the same way,3,0.5% or more,False,False,False
+streak of 3,3 days the same way,4,under 0.1%,False,False,False
+streak of 3,3 days the same way,4,0.1-0.25%,False,False,False
+streak of 3,3 days the same way,4,0.25-0.5%,False,False,False
+streak of 3,3 days the same way,4,0.5% or more,False,False,False
+streak of 3,3 days the same way,all,under 0.1%,False,False,False
+streak of 3,3 days the same way,all,0.1-0.25%,False,False,False
+streak of 3,3 days the same way,all,0.25-0.5%,False,False,False
+streak of 3,3 days the same way,all,0.5% or more,False,False,False
+streak of 3,not,1,under 0.1%,False,False,False
+streak of 3,not,1,0.1-0.25%,False,False,False
+streak of 3,not,1,0.25-0.5%,False,False,False
+streak of 3,not,1,0.5% or more,False,False,False
+streak of 3,not,2,under 0.1%,False,False,False
+streak of 3,not,2,0.1-0.25%,False,False,False
+streak of 3,not,2,0.25-0.5%,False,False,False
+streak of 3,not,2,0.5% or more,False,False,False
+streak of 3,not,3,under 0.1%,False,False,False
+streak of 3,not,3,0.1-0.25%,False,False,False
+streak of 3,not,3,0.25-0.5%,False,False,False
+streak of 3,not,3,0.5% or more,False,False,False
+streak of 3,not,4,under 0.1%,False,False,False
+streak of 3,not,4,0.1-0.25%,False,False,False
+streak of 3,not,4,0.25-0.5%,False,False,False
+streak of 3,not,4,0.5% or more,False,False,False
+streak of 3,not,all,under 0.1%,False,False,False
+streak of 3,not,all,0.1-0.25%,False,False,False
+streak of 3,not,all,0.25-0.5%,False,False,False
+streak of 3,not,all,0.5% or more,False,False,False
+wild strategy,above the group's median volatility,1,under 0.1%,False,False,False
+wild strategy,above the group's median volatility,1,0.1-0.25%,False,False,False
+wild strategy,above the group's median volatility,1,0.25-0.5%,False,False,False
+wild strategy,above the group's median volatility,1,0.5% or more,False,False,False
+wild strategy,above the group's median volatility,2,under 0.1%,False,False,False
+wild strategy,above the group's median volatility,2,0.1-0.25%,False,False,False
+wild strategy,above the group's median volatility,2,0.25-0.5%,False,False,False
+wild strategy,above the group's median volatility,2,0.5% or more,False,False,False
+wild strategy,above the group's median volatility,3,under 0.1%,False,False,False
+wild strategy,above the group's median volatility,3,0.1-0.25%,False,False,False
+wild strategy,above the group's median volatility,3,0.25-0.5%,False,False,False
+wild strategy,above the group's median volatility,3,0.5% or more,False,False,False
+wild strategy,above the group's median volatility,4,under 0.1%,False,False,False
+wild strategy,above the group's median volatility,4,0.1-0.25%,False,False,False
+wild strategy,above the group's median volatility,4,0.25-0.5%,False,False,False
+wild strategy,above the group's median volatility,4,0.5% or more,False,False,False
+wild strategy,above the group's median volatility,all,under 0.1%,False,False,False
+wild strategy,above the group's median volatility,all,0.1-0.25%,False,False,False
+wild strategy,above the group's median volatility,all,0.25-0.5%,False,False,False
+wild strategy,above the group's median volatility,all,0.5% or more,False,False,False
+wild strategy,at or below,1,under 0.1%,False,False,False
+wild strategy,at or below,1,0.1-0.25%,False,False,False
+wild strategy,at or below,1,0.25-0.5%,False,False,False
+wild strategy,at or below,1,0.5% or more,False,False,False
+wild strategy,at or below,2,under 0.1%,False,False,False
+wild strategy,at or below,2,0.1-0.25%,False,False,False
+wild strategy,at or below,2,0.25-0.5%,False,False,False
+wild strategy,at or below,2,0.5% or more,False,False,False
+wild strategy,at or below,3,under 0.1%,False,False,False
+wild strategy,at or below,3,0.1-0.25%,False,False,False
+wild strategy,at or below,3,0.25-0.5%,False,False,False
+wild strategy,at or below,3,0.5% or more,False,False,False
+wild strategy,at or below,4,under 0.1%,False,False,False
+wild strategy,at or below,4,0.1-0.25%,False,False,False
+wild strategy,at or below,4,0.25-0.5%,False,False,False
+wild strategy,at or below,4,0.5% or more,False,False,False
+wild strategy,at or below,all,under 0.1%,False,False,False
+wild strategy,at or below,all,0.1-0.25%,False,False,False
+wild strategy,at or below,all,0.25-0.5%,False,False,False
+wild strategy,at or below,all,0.5% or more,False,False,False
+fast strategy,above the group's median turnover,1,under 0.1%,False,False,False
+fast strategy,above the group's median turnover,1,0.1-0.25%,False,False,False
+fast strategy,above the group's median turnover,1,0.25-0.5%,False,False,False
+fast strategy,above the group's median turnover,1,0.5% or more,False,False,False
+fast strategy,above the group's median turnover,2,under 0.1%,False,False,False
+fast strategy,above the group's median turnover,2,0.1-0.25%,False,False,False
+fast strategy,above the group's median turnover,2,0.25-0.5%,False,False,False
+fast strategy,above the group's median turnover,2,0.5% or more,False,False,False
+fast strategy,above the group's median turnover,3,under 0.1%,False,False,False
+fast strategy,above the group's median turnover,3,0.1-0.25%,False,False,False
+fast strategy,above the group's median turnover,3,0.25-0.5%,False,False,False
+fast strategy,above the group's median turnover,3,0.5% or more,False,False,False
+fast strategy,above the group's median turnover,4,under 0.1%,False,False,False
+fast strategy,above the group's median turnover,4,0.1-0.25%,False,False,False
+fast strategy,above the group's median turnover,4,0.25-0.5%,False,False,False
+fast strategy,above the group's median turnover,4,0.5% or more,False,False,False
+fast strategy,above the group's median turnover,all,under 0.1%,False,False,False
+fast strategy,above the group's median turnover,all,0.1-0.25%,False,False,False
+fast strategy,above the group's median turnover,all,0.25-0.5%,False,False,False
+fast strategy,above the group's median turnover,all,0.5% or more,False,False,False
+fast strategy,at or below,1,under 0.1%,False,False,False
+fast strategy,at or below,1,0.1-0.25%,False,False,False
+fast strategy,at or below,1,0.25-0.5%,False,False,False
+fast strategy,at or below,1,0.5% or more,False,False,False
+fast strategy,at or below,2,under 0.1%,False,False,False
+fast strategy,at or below,2,0.1-0.25%,False,False,False
+fast strategy,at or below,2,0.25-0.5%,False,False,False
+fast strategy,at or below,2,0.5% or more,False,False,False
+fast strategy,at or below,3,under 0.1%,False,False,False
+fast strategy,at or below,3,0.1-0.25%,False,False,False
+fast strategy,at or below,3,0.25-0.5%,False,False,False
+fast strategy,at or below,3,0.5% or more,False,False,False
+fast strategy,at or below,4,under 0.1%,False,False,False
+fast strategy,at or below,4,0.1-0.25%,False,False,False
+fast strategy,at or below,4,0.25-0.5%,False,False,False
+fast strategy,at or below,4,0.5% or more,False,False,False
+fast strategy,at or below,all,under 0.1%,False,False,False
+fast strategy,at or below,all,0.1-0.25%,False,False,False
+fast strategy,at or below,all,0.25-0.5%,False,False,False
+fast strategy,at or below,all,0.5% or more,False,False,False

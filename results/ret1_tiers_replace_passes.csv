@@ -1,0 +1,761 @@
+candidate,direction,group,tier,thirds_ok,all_ok,passes
+yesterday,momentum,1,under 0.1%,False,False,False
+yesterday,momentum,1,0.1-0.25%,False,False,False
+yesterday,momentum,1,0.25-0.5%,False,False,False
+yesterday,momentum,1,0.5% or more,False,False,False
+yesterday,momentum,2,under 0.1%,False,False,False
+yesterday,momentum,2,0.1-0.25%,False,False,False
+yesterday,momentum,2,0.25-0.5%,False,False,False
+yesterday,momentum,2,0.5% or more,False,False,False
+yesterday,momentum,3,under 0.1%,False,False,False
+yesterday,momentum,3,0.1-0.25%,False,False,False
+yesterday,momentum,3,0.25-0.5%,False,False,False
+yesterday,momentum,3,0.5% or more,False,False,False
+yesterday,momentum,4,under 0.1%,False,False,False
+yesterday,momentum,4,0.1-0.25%,False,False,False
+yesterday,momentum,4,0.25-0.5%,False,False,False
+yesterday,momentum,4,0.5% or more,False,False,False
+yesterday,momentum,all,under 0.1%,False,False,False
+yesterday,momentum,all,0.1-0.25%,False,False,False
+yesterday,momentum,all,0.25-0.5%,False,False,False
+yesterday,momentum,all,0.5% or more,False,False,False
+yesterday,reversal,1,under 0.1%,False,False,False
+yesterday,reversal,1,0.1-0.25%,False,False,False
+yesterday,reversal,1,0.25-0.5%,False,False,False
+yesterday,reversal,1,0.5% or more,False,False,False
+yesterday,reversal,2,under 0.1%,False,False,False
+yesterday,reversal,2,0.1-0.25%,False,False,False
+yesterday,reversal,2,0.25-0.5%,False,False,False
+yesterday,reversal,2,0.5% or more,False,False,False
+yesterday,reversal,3,under 0.1%,False,False,False
+yesterday,reversal,3,0.1-0.25%,False,False,False
+yesterday,reversal,3,0.25-0.5%,False,False,False
+yesterday,reversal,3,0.5% or more,False,False,False
+yesterday,reversal,4,under 0.1%,False,False,False
+yesterday,reversal,4,0.1-0.25%,False,False,False
+yesterday,reversal,4,0.25-0.5%,False,False,False
+yesterday,reversal,4,0.5% or more,False,False,False
+yesterday,reversal,all,under 0.1%,False,False,False
+yesterday,reversal,all,0.1-0.25%,False,False,False
+yesterday,reversal,all,0.25-0.5%,False,False,False
+yesterday,reversal,all,0.5% or more,False,False,False
+3-day,momentum,1,under 0.1%,False,False,False
+3-day,momentum,1,0.1-0.25%,False,False,False
+3-day,momentum,1,0.25-0.5%,False,False,False
+3-day,momentum,1,0.5% or more,False,False,False
+3-day,momentum,2,under 0.1%,False,False,False
+3-day,momentum,2,0.1-0.25%,False,False,False
+3-day,momentum,2,0.25-0.5%,False,False,False
+3-day,momentum,2,0.5% or more,False,False,False
+3-day,momentum,3,under 0.1%,False,False,False
+3-day,momentum,3,0.1-0.25%,False,False,False
+3-day,momentum,3,0.25-0.5%,False,False,False
+3-day,momentum,3,0.5% or more,False,False,False
+3-day,momentum,4,under 0.1%,False,False,False
+3-day,momentum,4,0.1-0.25%,False,False,False
+3-day,momentum,4,0.25-0.5%,False,False,False
+3-day,momentum,4,0.5% or more,False,False,False
+3-day,momentum,all,under 0.1%,False,False,False
+3-day,momentum,all,0.1-0.25%,False,False,False
+3-day,momentum,all,0.25-0.5%,False,False,False
+3-day,momentum,all,0.5% or more,False,False,False
+3-day,reversal,1,under 0.1%,False,False,False
+3-day,reversal,1,0.1-0.25%,False,False,False
+3-day,reversal,1,0.25-0.5%,False,False,False
+3-day,reversal,1,0.5% or more,False,False,False
+3-day,reversal,2,under 0.1%,False,False,False
+3-day,reversal,2,0.1-0.25%,False,False,False
+3-day,reversal,2,0.25-0.5%,False,False,False
+3-day,reversal,2,0.5% or more,False,False,False
+3-day,reversal,3,under 0.1%,True,False,False
+3-day,reversal,3,0.1-0.25%,False,False,False
+3-day,reversal,3,0.25-0.5%,False,False,False
+3-day,reversal,3,0.5% or more,False,False,False
+3-day,reversal,4,under 0.1%,False,False,False
+3-day,reversal,4,0.1-0.25%,False,False,False
+3-day,reversal,4,0.25-0.5%,False,False,False
+3-day,reversal,4,0.5% or more,False,False,False
+3-day,reversal,all,under 0.1%,False,False,False
+3-day,reversal,all,0.1-0.25%,False,False,False
+3-day,reversal,all,0.25-0.5%,False,False,False
+3-day,reversal,all,0.5% or more,False,False,False
+5-day,momentum,1,under 0.1%,False,False,False
+5-day,momentum,1,0.1-0.25%,False,False,False
+5-day,momentum,1,0.25-0.5%,False,False,False
+5-day,momentum,1,0.5% or more,False,False,False
+5-day,momentum,2,under 0.1%,False,False,False
+5-day,momentum,2,0.1-0.25%,False,False,False
+5-day,momentum,2,0.25-0.5%,False,False,False
+5-day,momentum,2,0.5% or more,False,False,False
+5-day,momentum,3,under 0.1%,False,False,False
+5-day,momentum,3,0.1-0.25%,False,False,False
+5-day,momentum,3,0.25-0.5%,False,False,False
+5-day,momentum,3,0.5% or more,False,False,False
+5-day,momentum,4,under 0.1%,False,False,False
+5-day,momentum,4,0.1-0.25%,False,False,False
+5-day,momentum,4,0.25-0.5%,False,False,False
+5-day,momentum,4,0.5% or more,False,False,False
+5-day,momentum,all,under 0.1%,False,False,False
+5-day,momentum,all,0.1-0.25%,False,False,False
+5-day,momentum,all,0.25-0.5%,False,False,False
+5-day,momentum,all,0.5% or more,False,False,False
+5-day,reversal,1,under 0.1%,False,False,False
+5-day,reversal,1,0.1-0.25%,False,False,False
+5-day,reversal,1,0.25-0.5%,False,False,False
+5-day,reversal,1,0.5% or more,False,False,False
+5-day,reversal,2,under 0.1%,False,False,False
+5-day,reversal,2,0.1-0.25%,False,False,False
+5-day,reversal,2,0.25-0.5%,False,False,False
+5-day,reversal,2,0.5% or more,False,False,False
+5-day,reversal,3,under 0.1%,True,False,False
+5-day,reversal,3,0.1-0.25%,False,False,False
+5-day,reversal,3,0.25-0.5%,False,False,False
+5-day,reversal,3,0.5% or more,False,False,False
+5-day,reversal,4,under 0.1%,False,False,False
+5-day,reversal,4,0.1-0.25%,False,False,False
+5-day,reversal,4,0.25-0.5%,False,False,False
+5-day,reversal,4,0.5% or more,False,False,False
+5-day,reversal,all,under 0.1%,False,False,False
+5-day,reversal,all,0.1-0.25%,False,False,False
+5-day,reversal,all,0.25-0.5%,False,False,False
+5-day,reversal,all,0.5% or more,False,False,False
+10-day,momentum,1,under 0.1%,False,False,False
+10-day,momentum,1,0.1-0.25%,False,False,False
+10-day,momentum,1,0.25-0.5%,False,False,False
+10-day,momentum,1,0.5% or more,False,False,False
+10-day,momentum,2,under 0.1%,False,False,False
+10-day,momentum,2,0.1-0.25%,False,False,False
+10-day,momentum,2,0.25-0.5%,False,False,False
+10-day,momentum,2,0.5% or more,False,False,False
+10-day,momentum,3,under 0.1%,False,False,False
+10-day,momentum,3,0.1-0.25%,False,False,False
+10-day,momentum,3,0.25-0.5%,False,False,False
+10-day,momentum,3,0.5% or more,False,False,False
+10-day,momentum,4,under 0.1%,False,False,False
+10-day,momentum,4,0.1-0.25%,False,False,False
+10-day,momentum,4,0.25-0.5%,False,False,False
+10-day,momentum,4,0.5% or more,False,False,False
+10-day,momentum,all,under 0.1%,False,False,False
+10-day,momentum,all,0.1-0.25%,False,False,False
+10-day,momentum,all,0.25-0.5%,False,False,False
+10-day,momentum,all,0.5% or more,False,False,False
+10-day,reversal,1,under 0.1%,False,False,False
+10-day,reversal,1,0.1-0.25%,False,False,False
+10-day,reversal,1,0.25-0.5%,False,False,False
+10-day,reversal,1,0.5% or more,False,False,False
+10-day,reversal,2,under 0.1%,False,False,False
+10-day,reversal,2,0.1-0.25%,False,False,False
+10-day,reversal,2,0.25-0.5%,False,False,False
+10-day,reversal,2,0.5% or more,False,False,False
+10-day,reversal,3,under 0.1%,False,False,False
+10-day,reversal,3,0.1-0.25%,False,False,False
+10-day,reversal,3,0.25-0.5%,False,False,False
+10-day,reversal,3,0.5% or more,False,False,False
+10-day,reversal,4,under 0.1%,False,False,False
+10-day,reversal,4,0.1-0.25%,False,False,False
+10-day,reversal,4,0.25-0.5%,False,False,False
+10-day,reversal,4,0.5% or more,False,False,False
+10-day,reversal,all,under 0.1%,False,False,False
+10-day,reversal,all,0.1-0.25%,False,False,False
+10-day,reversal,all,0.25-0.5%,False,False,False
+10-day,reversal,all,0.5% or more,False,False,False
+20-day,momentum,1,under 0.1%,False,False,False
+20-day,momentum,1,0.1-0.25%,False,False,False
+20-day,momentum,1,0.25-0.5%,False,False,False
+20-day,momentum,1,0.5% or more,False,False,False
+20-day,momentum,2,under 0.1%,False,False,False
+20-day,momentum,2,0.1-0.25%,False,False,False
+20-day,momentum,2,0.25-0.5%,False,False,False
+20-day,momentum,2,0.5% or more,False,False,False
+20-day,momentum,3,under 0.1%,False,False,False
+20-day,momentum,3,0.1-0.25%,False,False,False
+20-day,momentum,3,0.25-0.5%,False,False,False
+20-day,momentum,3,0.5% or more,False,False,False
+20-day,momentum,4,under 0.1%,False,False,False
+20-day,momentum,4,0.1-0.25%,False,False,False
+20-day,momentum,4,0.25-0.5%,False,False,False
+20-day,momentum,4,0.5% or more,False,False,False
+20-day,momentum,all,under 0.1%,False,False,False
+20-day,momentum,all,0.1-0.25%,False,False,False
+20-day,momentum,all,0.25-0.5%,False,False,False
+20-day,momentum,all,0.5% or more,False,False,False
+20-day,reversal,1,under 0.1%,False,False,False
+20-day,reversal,1,0.1-0.25%,False,False,False
+20-day,reversal,1,0.25-0.5%,False,False,False
+20-day,reversal,1,0.5% or more,False,False,False
+20-day,reversal,2,under 0.1%,False,False,False
+20-day,reversal,2,0.1-0.25%,False,False,False
+20-day,reversal,2,0.25-0.5%,False,False,False
+20-day,reversal,2,0.5% or more,False,False,False
+20-day,reversal,3,under 0.1%,False,False,False
+20-day,reversal,3,0.1-0.25%,False,False,False
+20-day,reversal,3,0.25-0.5%,False,False,False
+20-day,reversal,3,0.5% or more,False,False,False
+20-day,reversal,4,under 0.1%,False,False,False
+20-day,reversal,4,0.1-0.25%,False,False,False
+20-day,reversal,4,0.25-0.5%,False,False,False
+20-day,reversal,4,0.5% or more,False,False,False
+20-day,reversal,all,under 0.1%,False,False,False
+20-day,reversal,all,0.1-0.25%,False,False,False
+20-day,reversal,all,0.25-0.5%,False,False,False
+20-day,reversal,all,0.5% or more,False,False,False
+biggest of 5 days,momentum,1,under 0.1%,False,False,False
+biggest of 5 days,momentum,1,0.1-0.25%,False,False,False
+biggest of 5 days,momentum,1,0.25-0.5%,False,False,False
+biggest of 5 days,momentum,1,0.5% or more,False,False,False
+biggest of 5 days,momentum,2,under 0.1%,False,False,False
+biggest of 5 days,momentum,2,0.1-0.25%,False,False,False
+biggest of 5 days,momentum,2,0.25-0.5%,False,False,False
+biggest of 5 days,momentum,2,0.5% or more,False,False,False
+biggest of 5 days,momentum,3,under 0.1%,False,False,False
+biggest of 5 days,momentum,3,0.1-0.25%,False,False,False
+biggest of 5 days,momentum,3,0.25-0.5%,False,False,False
+biggest of 5 days,momentum,3,0.5% or more,False,False,False
+biggest of 5 days,momentum,4,under 0.1%,False,False,False
+biggest of 5 days,momentum,4,0.1-0.25%,False,False,False
+biggest of 5 days,momentum,4,0.25-0.5%,False,False,False
+biggest of 5 days,momentum,4,0.5% or more,False,False,False
+biggest of 5 days,momentum,all,under 0.1%,False,False,False
+biggest of 5 days,momentum,all,0.1-0.25%,False,False,False
+biggest of 5 days,momentum,all,0.25-0.5%,False,False,False
+biggest of 5 days,momentum,all,0.5% or more,False,False,False
+biggest of 5 days,reversal,1,under 0.1%,False,False,False
+biggest of 5 days,reversal,1,0.1-0.25%,False,False,False
+biggest of 5 days,reversal,1,0.25-0.5%,False,False,False
+biggest of 5 days,reversal,1,0.5% or more,False,False,False
+biggest of 5 days,reversal,2,under 0.1%,False,False,False
+biggest of 5 days,reversal,2,0.1-0.25%,False,False,False
+biggest of 5 days,reversal,2,0.25-0.5%,False,False,False
+biggest of 5 days,reversal,2,0.5% or more,False,False,False
+biggest of 5 days,reversal,3,under 0.1%,True,False,False
+biggest of 5 days,reversal,3,0.1-0.25%,False,False,False
+biggest of 5 days,reversal,3,0.25-0.5%,False,False,False
+biggest of 5 days,reversal,3,0.5% or more,False,False,False
+biggest of 5 days,reversal,4,under 0.1%,False,False,False
+biggest of 5 days,reversal,4,0.1-0.25%,False,False,False
+biggest of 5 days,reversal,4,0.25-0.5%,False,False,False
+biggest of 5 days,reversal,4,0.5% or more,False,False,False
+biggest of 5 days,reversal,all,under 0.1%,False,False,False
+biggest of 5 days,reversal,all,0.1-0.25%,False,False,False
+biggest of 5 days,reversal,all,0.25-0.5%,False,False,False
+biggest of 5 days,reversal,all,0.5% or more,False,False,False
+last real move,momentum,1,under 0.1%,False,False,False
+last real move,momentum,1,0.1-0.25%,False,False,False
+last real move,momentum,1,0.25-0.5%,False,False,False
+last real move,momentum,1,0.5% or more,False,False,False
+last real move,momentum,2,under 0.1%,False,False,False
+last real move,momentum,2,0.1-0.25%,False,False,False
+last real move,momentum,2,0.25-0.5%,False,False,False
+last real move,momentum,2,0.5% or more,False,False,False
+last real move,momentum,3,under 0.1%,False,False,False
+last real move,momentum,3,0.1-0.25%,False,False,False
+last real move,momentum,3,0.25-0.5%,False,False,False
+last real move,momentum,3,0.5% or more,False,False,False
+last real move,momentum,4,under 0.1%,False,False,False
+last real move,momentum,4,0.1-0.25%,False,False,False
+last real move,momentum,4,0.25-0.5%,False,False,False
+last real move,momentum,4,0.5% or more,False,False,False
+last real move,momentum,all,under 0.1%,False,False,False
+last real move,momentum,all,0.1-0.25%,False,False,False
+last real move,momentum,all,0.25-0.5%,False,False,False
+last real move,momentum,all,0.5% or more,False,False,False
+last real move,reversal,1,under 0.1%,False,False,False
+last real move,reversal,1,0.1-0.25%,False,False,False
+last real move,reversal,1,0.25-0.5%,False,False,False
+last real move,reversal,1,0.5% or more,False,False,False
+last real move,reversal,2,under 0.1%,False,False,False
+last real move,reversal,2,0.1-0.25%,False,False,False
+last real move,reversal,2,0.25-0.5%,False,False,False
+last real move,reversal,2,0.5% or more,False,False,False
+last real move,reversal,3,under 0.1%,True,False,False
+last real move,reversal,3,0.1-0.25%,False,False,False
+last real move,reversal,3,0.25-0.5%,False,False,False
+last real move,reversal,3,0.5% or more,False,False,False
+last real move,reversal,4,under 0.1%,False,False,False
+last real move,reversal,4,0.1-0.25%,False,False,False
+last real move,reversal,4,0.25-0.5%,False,False,False
+last real move,reversal,4,0.5% or more,False,False,False
+last real move,reversal,all,under 0.1%,False,False,False
+last real move,reversal,all,0.1-0.25%,False,False,False
+last real move,reversal,all,0.25-0.5%,False,False,False
+last real move,reversal,all,0.5% or more,False,False,False
+today vs its usual,momentum,1,under 0.1%,False,False,False
+today vs its usual,momentum,1,0.1-0.25%,False,False,False
+today vs its usual,momentum,1,0.25-0.5%,False,False,False
+today vs its usual,momentum,1,0.5% or more,False,False,False
+today vs its usual,momentum,2,under 0.1%,False,False,False
+today vs its usual,momentum,2,0.1-0.25%,False,False,False
+today vs its usual,momentum,2,0.25-0.5%,False,False,False
+today vs its usual,momentum,2,0.5% or more,False,False,False
+today vs its usual,momentum,3,under 0.1%,False,False,False
+today vs its usual,momentum,3,0.1-0.25%,False,False,False
+today vs its usual,momentum,3,0.25-0.5%,False,False,False
+today vs its usual,momentum,3,0.5% or more,False,False,False
+today vs its usual,momentum,4,under 0.1%,False,False,False
+today vs its usual,momentum,4,0.1-0.25%,False,False,False
+today vs its usual,momentum,4,0.25-0.5%,False,False,False
+today vs its usual,momentum,4,0.5% or more,False,False,False
+today vs its usual,momentum,all,under 0.1%,False,False,False
+today vs its usual,momentum,all,0.1-0.25%,False,False,False
+today vs its usual,momentum,all,0.25-0.5%,False,False,False
+today vs its usual,momentum,all,0.5% or more,False,False,False
+today vs its usual,reversal,1,under 0.1%,False,False,False
+today vs its usual,reversal,1,0.1-0.25%,False,False,False
+today vs its usual,reversal,1,0.25-0.5%,False,False,False
+today vs its usual,reversal,1,0.5% or more,False,False,False
+today vs its usual,reversal,2,under 0.1%,False,False,False
+today vs its usual,reversal,2,0.1-0.25%,False,False,False
+today vs its usual,reversal,2,0.25-0.5%,False,False,False
+today vs its usual,reversal,2,0.5% or more,False,False,False
+today vs its usual,reversal,3,under 0.1%,False,False,False
+today vs its usual,reversal,3,0.1-0.25%,False,False,False
+today vs its usual,reversal,3,0.25-0.5%,False,False,False
+today vs its usual,reversal,3,0.5% or more,False,False,False
+today vs its usual,reversal,4,under 0.1%,False,False,False
+today vs its usual,reversal,4,0.1-0.25%,False,False,False
+today vs its usual,reversal,4,0.25-0.5%,False,False,False
+today vs its usual,reversal,4,0.5% or more,False,False,False
+today vs its usual,reversal,all,under 0.1%,False,False,False
+today vs its usual,reversal,all,0.1-0.25%,False,False,False
+today vs its usual,reversal,all,0.25-0.5%,False,False,False
+today vs its usual,reversal,all,0.5% or more,False,False,False
+up days of 10,momentum,1,under 0.1%,False,False,False
+up days of 10,momentum,1,0.1-0.25%,False,False,False
+up days of 10,momentum,1,0.25-0.5%,False,False,False
+up days of 10,momentum,1,0.5% or more,False,False,False
+up days of 10,momentum,2,under 0.1%,False,False,False
+up days of 10,momentum,2,0.1-0.25%,False,False,False
+up days of 10,momentum,2,0.25-0.5%,False,False,False
+up days of 10,momentum,2,0.5% or more,False,False,False
+up days of 10,momentum,3,under 0.1%,False,False,False
+up days of 10,momentum,3,0.1-0.25%,False,False,False
+up days of 10,momentum,3,0.25-0.5%,False,False,False
+up days of 10,momentum,3,0.5% or more,False,False,False
+up days of 10,momentum,4,under 0.1%,False,False,False
+up days of 10,momentum,4,0.1-0.25%,False,False,False
+up days of 10,momentum,4,0.25-0.5%,False,False,False
+up days of 10,momentum,4,0.5% or more,False,False,False
+up days of 10,momentum,all,under 0.1%,False,False,False
+up days of 10,momentum,all,0.1-0.25%,False,False,False
+up days of 10,momentum,all,0.25-0.5%,False,False,False
+up days of 10,momentum,all,0.5% or more,False,False,False
+up days of 10,reversal,1,under 0.1%,False,False,False
+up days of 10,reversal,1,0.1-0.25%,False,False,False
+up days of 10,reversal,1,0.25-0.5%,False,False,False
+up days of 10,reversal,1,0.5% or more,False,False,False
+up days of 10,reversal,2,under 0.1%,False,False,False
+up days of 10,reversal,2,0.1-0.25%,False,False,False
+up days of 10,reversal,2,0.25-0.5%,False,False,False
+up days of 10,reversal,2,0.5% or more,False,False,False
+up days of 10,reversal,3,under 0.1%,False,False,False
+up days of 10,reversal,3,0.1-0.25%,False,False,False
+up days of 10,reversal,3,0.25-0.5%,False,False,False
+up days of 10,reversal,3,0.5% or more,False,False,False
+up days of 10,reversal,4,under 0.1%,False,False,False
+up days of 10,reversal,4,0.1-0.25%,False,False,False
+up days of 10,reversal,4,0.25-0.5%,False,False,False
+up days of 10,reversal,4,0.5% or more,False,False,False
+up days of 10,reversal,all,under 0.1%,False,False,False
+up days of 10,reversal,all,0.1-0.25%,False,False,False
+up days of 10,reversal,all,0.25-0.5%,False,False,False
+up days of 10,reversal,all,0.5% or more,False,False,False
+group today,momentum,1,under 0.1%,False,False,False
+group today,momentum,1,0.1-0.25%,False,False,False
+group today,momentum,1,0.25-0.5%,False,False,False
+group today,momentum,1,0.5% or more,False,False,False
+group today,momentum,2,under 0.1%,False,False,False
+group today,momentum,2,0.1-0.25%,False,False,False
+group today,momentum,2,0.25-0.5%,False,False,False
+group today,momentum,2,0.5% or more,False,False,False
+group today,momentum,3,under 0.1%,False,False,False
+group today,momentum,3,0.1-0.25%,False,False,False
+group today,momentum,3,0.25-0.5%,False,False,False
+group today,momentum,3,0.5% or more,False,False,False
+group today,momentum,4,under 0.1%,False,False,False
+group today,momentum,4,0.1-0.25%,False,False,False
+group today,momentum,4,0.25-0.5%,False,False,False
+group today,momentum,4,0.5% or more,False,False,False
+group today,momentum,all,under 0.1%,False,False,False
+group today,momentum,all,0.1-0.25%,False,False,False
+group today,momentum,all,0.25-0.5%,False,False,False
+group today,momentum,all,0.5% or more,False,False,False
+group today,reversal,1,under 0.1%,False,False,False
+group today,reversal,1,0.1-0.25%,False,False,False
+group today,reversal,1,0.25-0.5%,False,False,False
+group today,reversal,1,0.5% or more,False,False,False
+group today,reversal,2,under 0.1%,False,False,False
+group today,reversal,2,0.1-0.25%,False,False,False
+group today,reversal,2,0.25-0.5%,False,False,False
+group today,reversal,2,0.5% or more,False,False,False
+group today,reversal,3,under 0.1%,False,False,False
+group today,reversal,3,0.1-0.25%,False,False,False
+group today,reversal,3,0.25-0.5%,False,False,False
+group today,reversal,3,0.5% or more,False,False,False
+group today,reversal,4,under 0.1%,False,False,False
+group today,reversal,4,0.1-0.25%,False,False,False
+group today,reversal,4,0.25-0.5%,False,False,False
+group today,reversal,4,0.5% or more,False,False,False
+group today,reversal,all,under 0.1%,False,False,False
+group today,reversal,all,0.1-0.25%,False,False,False
+group today,reversal,all,0.25-0.5%,False,False,False
+group today,reversal,all,0.5% or more,False,False,False
+group 5-day,momentum,1,under 0.1%,False,False,False
+group 5-day,momentum,1,0.1-0.25%,False,False,False
+group 5-day,momentum,1,0.25-0.5%,False,False,False
+group 5-day,momentum,1,0.5% or more,False,False,False
+group 5-day,momentum,2,under 0.1%,False,False,False
+group 5-day,momentum,2,0.1-0.25%,False,False,False
+group 5-day,momentum,2,0.25-0.5%,False,False,False
+group 5-day,momentum,2,0.5% or more,False,False,False
+group 5-day,momentum,3,under 0.1%,False,False,False
+group 5-day,momentum,3,0.1-0.25%,False,False,False
+group 5-day,momentum,3,0.25-0.5%,False,False,False
+group 5-day,momentum,3,0.5% or more,False,False,False
+group 5-day,momentum,4,under 0.1%,False,False,False
+group 5-day,momentum,4,0.1-0.25%,False,False,False
+group 5-day,momentum,4,0.25-0.5%,False,False,False
+group 5-day,momentum,4,0.5% or more,False,False,False
+group 5-day,momentum,all,under 0.1%,False,False,False
+group 5-day,momentum,all,0.1-0.25%,False,False,False
+group 5-day,momentum,all,0.25-0.5%,False,False,False
+group 5-day,momentum,all,0.5% or more,False,False,False
+group 5-day,reversal,1,under 0.1%,False,False,False
+group 5-day,reversal,1,0.1-0.25%,False,False,False
+group 5-day,reversal,1,0.25-0.5%,False,False,False
+group 5-day,reversal,1,0.5% or more,False,False,False
+group 5-day,reversal,2,under 0.1%,False,False,False
+group 5-day,reversal,2,0.1-0.25%,False,False,False
+group 5-day,reversal,2,0.25-0.5%,False,False,False
+group 5-day,reversal,2,0.5% or more,False,False,False
+group 5-day,reversal,3,under 0.1%,False,False,False
+group 5-day,reversal,3,0.1-0.25%,False,False,False
+group 5-day,reversal,3,0.25-0.5%,False,False,False
+group 5-day,reversal,3,0.5% or more,False,False,False
+group 5-day,reversal,4,under 0.1%,False,False,False
+group 5-day,reversal,4,0.1-0.25%,False,False,False
+group 5-day,reversal,4,0.25-0.5%,False,False,False
+group 5-day,reversal,4,0.5% or more,False,False,False
+group 5-day,reversal,all,under 0.1%,False,False,False
+group 5-day,reversal,all,0.1-0.25%,False,False,False
+group 5-day,reversal,all,0.25-0.5%,False,False,False
+group 5-day,reversal,all,0.5% or more,False,False,False
+other groups today,momentum,1,under 0.1%,False,False,False
+other groups today,momentum,1,0.1-0.25%,False,False,False
+other groups today,momentum,1,0.25-0.5%,False,False,False
+other groups today,momentum,1,0.5% or more,False,False,False
+other groups today,momentum,2,under 0.1%,False,False,False
+other groups today,momentum,2,0.1-0.25%,False,False,False
+other groups today,momentum,2,0.25-0.5%,False,False,False
+other groups today,momentum,2,0.5% or more,False,False,False
+other groups today,momentum,3,under 0.1%,False,False,False
+other groups today,momentum,3,0.1-0.25%,False,False,False
+other groups today,momentum,3,0.25-0.5%,False,False,False
+other groups today,momentum,3,0.5% or more,False,False,False
+other groups today,momentum,4,under 0.1%,False,False,False
+other groups today,momentum,4,0.1-0.25%,False,False,False
+other groups today,momentum,4,0.25-0.5%,False,False,False
+other groups today,momentum,4,0.5% or more,False,False,False
+other groups today,momentum,all,under 0.1%,False,False,False
+other groups today,momentum,all,0.1-0.25%,False,False,False
+other groups today,momentum,all,0.25-0.5%,False,False,False
+other groups today,momentum,all,0.5% or more,False,False,False
+other groups today,reversal,1,under 0.1%,False,False,False
+other groups today,reversal,1,0.1-0.25%,False,False,False
+other groups today,reversal,1,0.25-0.5%,False,False,False
+other groups today,reversal,1,0.5% or more,False,False,False
+other groups today,reversal,2,under 0.1%,False,False,False
+other groups today,reversal,2,0.1-0.25%,False,False,False
+other groups today,reversal,2,0.25-0.5%,False,False,False
+other groups today,reversal,2,0.5% or more,False,False,False
+other groups today,reversal,3,under 0.1%,False,False,False
+other groups today,reversal,3,0.1-0.25%,False,False,False
+other groups today,reversal,3,0.25-0.5%,False,False,False
+other groups today,reversal,3,0.5% or more,False,False,False
+other groups today,reversal,4,under 0.1%,False,False,False
+other groups today,reversal,4,0.1-0.25%,False,False,False
+other groups today,reversal,4,0.25-0.5%,False,False,False
+other groups today,reversal,4,0.5% or more,False,False,False
+other groups today,reversal,all,under 0.1%,False,False,False
+other groups today,reversal,all,0.1-0.25%,False,False,False
+other groups today,reversal,all,0.25-0.5%,False,False,False
+other groups today,reversal,all,0.5% or more,False,False,False
+market 5-day,momentum,1,under 0.1%,False,False,False
+market 5-day,momentum,1,0.1-0.25%,False,False,False
+market 5-day,momentum,1,0.25-0.5%,False,False,False
+market 5-day,momentum,1,0.5% or more,False,False,False
+market 5-day,momentum,2,under 0.1%,False,False,False
+market 5-day,momentum,2,0.1-0.25%,False,False,False
+market 5-day,momentum,2,0.25-0.5%,False,False,False
+market 5-day,momentum,2,0.5% or more,False,False,False
+market 5-day,momentum,3,under 0.1%,False,False,False
+market 5-day,momentum,3,0.1-0.25%,False,False,False
+market 5-day,momentum,3,0.25-0.5%,False,False,False
+market 5-day,momentum,3,0.5% or more,False,False,False
+market 5-day,momentum,4,under 0.1%,False,False,False
+market 5-day,momentum,4,0.1-0.25%,False,False,False
+market 5-day,momentum,4,0.25-0.5%,False,False,False
+market 5-day,momentum,4,0.5% or more,False,False,False
+market 5-day,momentum,all,under 0.1%,False,False,False
+market 5-day,momentum,all,0.1-0.25%,False,False,False
+market 5-day,momentum,all,0.25-0.5%,False,False,False
+market 5-day,momentum,all,0.5% or more,False,False,False
+market 5-day,reversal,1,under 0.1%,False,False,False
+market 5-day,reversal,1,0.1-0.25%,False,False,False
+market 5-day,reversal,1,0.25-0.5%,False,False,False
+market 5-day,reversal,1,0.5% or more,False,False,False
+market 5-day,reversal,2,under 0.1%,False,False,False
+market 5-day,reversal,2,0.1-0.25%,False,False,False
+market 5-day,reversal,2,0.25-0.5%,False,False,False
+market 5-day,reversal,2,0.5% or more,False,False,False
+market 5-day,reversal,3,under 0.1%,False,False,False
+market 5-day,reversal,3,0.1-0.25%,False,False,False
+market 5-day,reversal,3,0.25-0.5%,False,False,False
+market 5-day,reversal,3,0.5% or more,False,False,False
+market 5-day,reversal,4,under 0.1%,False,False,False
+market 5-day,reversal,4,0.1-0.25%,False,False,False
+market 5-day,reversal,4,0.25-0.5%,False,False,False
+market 5-day,reversal,4,0.5% or more,False,False,False
+market 5-day,reversal,all,under 0.1%,False,False,False
+market 5-day,reversal,all,0.1-0.25%,False,False,False
+market 5-day,reversal,all,0.25-0.5%,False,False,False
+market 5-day,reversal,all,0.5% or more,False,False,False
+group breadth,momentum,1,under 0.1%,False,False,False
+group breadth,momentum,1,0.1-0.25%,False,False,False
+group breadth,momentum,1,0.25-0.5%,False,False,False
+group breadth,momentum,1,0.5% or more,False,False,False
+group breadth,momentum,2,under 0.1%,False,False,False
+group breadth,momentum,2,0.1-0.25%,False,False,False
+group breadth,momentum,2,0.25-0.5%,False,False,False
+group breadth,momentum,2,0.5% or more,False,False,False
+group breadth,momentum,3,under 0.1%,False,False,False
+group breadth,momentum,3,0.1-0.25%,False,False,False
+group breadth,momentum,3,0.25-0.5%,False,False,False
+group breadth,momentum,3,0.5% or more,False,False,False
+group breadth,momentum,4,under 0.1%,False,False,False
+group breadth,momentum,4,0.1-0.25%,False,False,False
+group breadth,momentum,4,0.25-0.5%,False,False,False
+group breadth,momentum,4,0.5% or more,False,False,False
+group breadth,momentum,all,under 0.1%,False,False,False
+group breadth,momentum,all,0.1-0.25%,False,False,False
+group breadth,momentum,all,0.25-0.5%,False,False,False
+group breadth,momentum,all,0.5% or more,False,False,False
+group breadth,reversal,1,under 0.1%,False,False,False
+group breadth,reversal,1,0.1-0.25%,False,False,False
+group breadth,reversal,1,0.25-0.5%,False,False,False
+group breadth,reversal,1,0.5% or more,False,False,False
+group breadth,reversal,2,under 0.1%,False,False,False
+group breadth,reversal,2,0.1-0.25%,False,False,False
+group breadth,reversal,2,0.25-0.5%,False,False,False
+group breadth,reversal,2,0.5% or more,False,False,False
+group breadth,reversal,3,under 0.1%,False,False,False
+group breadth,reversal,3,0.1-0.25%,False,False,False
+group breadth,reversal,3,0.25-0.5%,False,False,False
+group breadth,reversal,3,0.5% or more,False,False,False
+group breadth,reversal,4,under 0.1%,False,False,False
+group breadth,reversal,4,0.1-0.25%,False,False,False
+group breadth,reversal,4,0.25-0.5%,False,False,False
+group breadth,reversal,4,0.5% or more,False,False,False
+group breadth,reversal,all,under 0.1%,False,False,False
+group breadth,reversal,all,0.1-0.25%,False,False,False
+group breadth,reversal,all,0.25-0.5%,False,False,False
+group breadth,reversal,all,0.5% or more,False,False,False
+today vs group,momentum,1,under 0.1%,False,False,False
+today vs group,momentum,1,0.1-0.25%,False,False,False
+today vs group,momentum,1,0.25-0.5%,False,False,False
+today vs group,momentum,1,0.5% or more,False,False,False
+today vs group,momentum,2,under 0.1%,False,False,False
+today vs group,momentum,2,0.1-0.25%,False,False,False
+today vs group,momentum,2,0.25-0.5%,False,False,False
+today vs group,momentum,2,0.5% or more,False,False,False
+today vs group,momentum,3,under 0.1%,False,False,False
+today vs group,momentum,3,0.1-0.25%,False,False,False
+today vs group,momentum,3,0.25-0.5%,False,False,False
+today vs group,momentum,3,0.5% or more,False,False,False
+today vs group,momentum,4,under 0.1%,False,False,False
+today vs group,momentum,4,0.1-0.25%,False,False,False
+today vs group,momentum,4,0.25-0.5%,False,False,False
+today vs group,momentum,4,0.5% or more,False,False,False
+today vs group,momentum,all,under 0.1%,False,False,False
+today vs group,momentum,all,0.1-0.25%,False,False,False
+today vs group,momentum,all,0.25-0.5%,False,False,False
+today vs group,momentum,all,0.5% or more,False,False,False
+today vs group,reversal,1,under 0.1%,False,False,False
+today vs group,reversal,1,0.1-0.25%,False,False,False
+today vs group,reversal,1,0.25-0.5%,False,False,False
+today vs group,reversal,1,0.5% or more,False,False,False
+today vs group,reversal,2,under 0.1%,False,False,False
+today vs group,reversal,2,0.1-0.25%,False,False,False
+today vs group,reversal,2,0.25-0.5%,False,False,False
+today vs group,reversal,2,0.5% or more,False,False,False
+today vs group,reversal,3,under 0.1%,False,False,False
+today vs group,reversal,3,0.1-0.25%,False,False,False
+today vs group,reversal,3,0.25-0.5%,False,False,False
+today vs group,reversal,3,0.5% or more,False,False,False
+today vs group,reversal,4,under 0.1%,False,False,False
+today vs group,reversal,4,0.1-0.25%,False,False,False
+today vs group,reversal,4,0.25-0.5%,False,False,False
+today vs group,reversal,4,0.5% or more,False,False,False
+today vs group,reversal,all,under 0.1%,False,False,False
+today vs group,reversal,all,0.1-0.25%,False,False,False
+today vs group,reversal,all,0.25-0.5%,False,False,False
+today vs group,reversal,all,0.5% or more,False,False,False
+flow yesterday,momentum,1,under 0.1%,False,False,False
+flow yesterday,momentum,1,0.1-0.25%,False,False,False
+flow yesterday,momentum,1,0.25-0.5%,False,False,False
+flow yesterday,momentum,1,0.5% or more,False,False,False
+flow yesterday,momentum,2,under 0.1%,False,False,False
+flow yesterday,momentum,2,0.1-0.25%,False,False,False
+flow yesterday,momentum,2,0.25-0.5%,False,False,False
+flow yesterday,momentum,2,0.5% or more,False,False,False
+flow yesterday,momentum,3,under 0.1%,False,False,False
+flow yesterday,momentum,3,0.1-0.25%,False,False,False
+flow yesterday,momentum,3,0.25-0.5%,False,False,False
+flow yesterday,momentum,3,0.5% or more,False,False,False
+flow yesterday,momentum,4,under 0.1%,False,False,False
+flow yesterday,momentum,4,0.1-0.25%,False,False,False
+flow yesterday,momentum,4,0.25-0.5%,False,False,False
+flow yesterday,momentum,4,0.5% or more,False,False,False
+flow yesterday,momentum,all,under 0.1%,False,False,False
+flow yesterday,momentum,all,0.1-0.25%,False,False,False
+flow yesterday,momentum,all,0.25-0.5%,False,False,False
+flow yesterday,momentum,all,0.5% or more,False,False,False
+flow yesterday,reversal,1,under 0.1%,False,False,False
+flow yesterday,reversal,1,0.1-0.25%,False,False,False
+flow yesterday,reversal,1,0.25-0.5%,False,False,False
+flow yesterday,reversal,1,0.5% or more,False,False,False
+flow yesterday,reversal,2,under 0.1%,False,False,False
+flow yesterday,reversal,2,0.1-0.25%,False,False,False
+flow yesterday,reversal,2,0.25-0.5%,False,False,False
+flow yesterday,reversal,2,0.5% or more,False,False,False
+flow yesterday,reversal,3,under 0.1%,False,False,False
+flow yesterday,reversal,3,0.1-0.25%,False,False,False
+flow yesterday,reversal,3,0.25-0.5%,False,False,False
+flow yesterday,reversal,3,0.5% or more,False,False,False
+flow yesterday,reversal,4,under 0.1%,False,False,False
+flow yesterday,reversal,4,0.1-0.25%,False,False,False
+flow yesterday,reversal,4,0.25-0.5%,False,False,False
+flow yesterday,reversal,4,0.5% or more,False,False,False
+flow yesterday,reversal,all,under 0.1%,False,False,False
+flow yesterday,reversal,all,0.1-0.25%,False,False,False
+flow yesterday,reversal,all,0.25-0.5%,False,False,False
+flow yesterday,reversal,all,0.5% or more,False,False,False
+group flow,momentum,1,under 0.1%,True,False,False
+group flow,momentum,1,0.1-0.25%,False,False,False
+group flow,momentum,1,0.25-0.5%,False,False,False
+group flow,momentum,1,0.5% or more,False,False,False
+group flow,momentum,2,under 0.1%,False,False,False
+group flow,momentum,2,0.1-0.25%,False,False,False
+group flow,momentum,2,0.25-0.5%,False,False,False
+group flow,momentum,2,0.5% or more,False,False,False
+group flow,momentum,3,under 0.1%,False,False,False
+group flow,momentum,3,0.1-0.25%,False,False,False
+group flow,momentum,3,0.25-0.5%,False,False,False
+group flow,momentum,3,0.5% or more,False,False,False
+group flow,momentum,4,under 0.1%,False,False,False
+group flow,momentum,4,0.1-0.25%,False,False,False
+group flow,momentum,4,0.25-0.5%,False,False,False
+group flow,momentum,4,0.5% or more,False,False,False
+group flow,momentum,all,under 0.1%,False,False,False
+group flow,momentum,all,0.1-0.25%,False,False,False
+group flow,momentum,all,0.25-0.5%,False,False,False
+group flow,momentum,all,0.5% or more,False,False,False
+group flow,reversal,1,under 0.1%,False,False,False
+group flow,reversal,1,0.1-0.25%,False,False,False
+group flow,reversal,1,0.25-0.5%,False,False,False
+group flow,reversal,1,0.5% or more,False,False,False
+group flow,reversal,2,under 0.1%,False,False,False
+group flow,reversal,2,0.1-0.25%,False,False,False
+group flow,reversal,2,0.25-0.5%,False,False,False
+group flow,reversal,2,0.5% or more,False,False,False
+group flow,reversal,3,under 0.1%,False,False,False
+group flow,reversal,3,0.1-0.25%,False,False,False
+group flow,reversal,3,0.25-0.5%,False,False,False
+group flow,reversal,3,0.5% or more,False,False,False
+group flow,reversal,4,under 0.1%,False,False,False
+group flow,reversal,4,0.1-0.25%,False,False,False
+group flow,reversal,4,0.25-0.5%,False,False,False
+group flow,reversal,4,0.5% or more,False,False,False
+group flow,reversal,all,under 0.1%,False,False,False
+group flow,reversal,all,0.1-0.25%,False,False,False
+group flow,reversal,all,0.25-0.5%,False,False,False
+group flow,reversal,all,0.5% or more,False,False,False
+flow today,momentum,1,under 0.1%,False,False,False
+flow today,momentum,1,0.1-0.25%,False,False,False
+flow today,momentum,1,0.25-0.5%,False,False,False
+flow today,momentum,1,0.5% or more,True,False,False
+flow today,momentum,2,under 0.1%,False,False,False
+flow today,momentum,2,0.1-0.25%,False,False,False
+flow today,momentum,2,0.25-0.5%,False,False,False
+flow today,momentum,2,0.5% or more,False,False,False
+flow today,momentum,3,under 0.1%,False,False,False
+flow today,momentum,3,0.1-0.25%,False,False,False
+flow today,momentum,3,0.25-0.5%,False,False,False
+flow today,momentum,3,0.5% or more,False,False,False
+flow today,momentum,4,under 0.1%,False,False,False
+flow today,momentum,4,0.1-0.25%,False,False,False
+flow today,momentum,4,0.25-0.5%,False,False,False
+flow today,momentum,4,0.5% or more,False,False,False
+flow today,momentum,all,under 0.1%,False,False,False
+flow today,momentum,all,0.1-0.25%,False,False,False
+flow today,momentum,all,0.25-0.5%,False,False,False
+flow today,momentum,all,0.5% or more,False,False,False
+flow today,reversal,1,under 0.1%,True,False,False
+flow today,reversal,1,0.1-0.25%,True,False,False
+flow today,reversal,1,0.25-0.5%,False,False,False
+flow today,reversal,1,0.5% or more,False,False,False
+flow today,reversal,2,under 0.1%,False,False,False
+flow today,reversal,2,0.1-0.25%,False,False,False
+flow today,reversal,2,0.25-0.5%,False,False,False
+flow today,reversal,2,0.5% or more,False,False,False
+flow today,reversal,3,under 0.1%,False,False,False
+flow today,reversal,3,0.1-0.25%,False,False,False
+flow today,reversal,3,0.25-0.5%,False,False,False
+flow today,reversal,3,0.5% or more,False,False,False
+flow today,reversal,4,under 0.1%,False,False,False
+flow today,reversal,4,0.1-0.25%,False,False,False
+flow today,reversal,4,0.25-0.5%,False,False,False
+flow today,reversal,4,0.5% or more,False,False,False
+flow today,reversal,all,under 0.1%,False,False,False
+flow today,reversal,all,0.1-0.25%,False,False,False
+flow today,reversal,all,0.25-0.5%,False,False,False
+flow today,reversal,all,0.5% or more,False,False,False
+always 1,momentum,1,under 0.1%,False,False,False
+always 1,momentum,1,0.1-0.25%,False,False,False
+always 1,momentum,1,0.25-0.5%,False,False,False
+always 1,momentum,1,0.5% or more,False,False,False
+always 1,momentum,2,under 0.1%,False,False,False
+always 1,momentum,2,0.1-0.25%,False,False,False
+always 1,momentum,2,0.25-0.5%,False,False,False
+always 1,momentum,2,0.5% or more,False,False,False
+always 1,momentum,3,under 0.1%,False,False,False
+always 1,momentum,3,0.1-0.25%,False,False,False
+always 1,momentum,3,0.25-0.5%,False,False,False
+always 1,momentum,3,0.5% or more,False,False,False
+always 1,momentum,4,under 0.1%,False,False,False
+always 1,momentum,4,0.1-0.25%,False,False,False
+always 1,momentum,4,0.25-0.5%,False,False,False
+always 1,momentum,4,0.5% or more,False,False,False
+always 1,momentum,all,under 0.1%,False,False,False
+always 1,momentum,all,0.1-0.25%,False,False,False
+always 1,momentum,all,0.25-0.5%,False,False,False
+always 1,momentum,all,0.5% or more,False,False,False
+always 1,reversal,1,under 0.1%,False,False,False
+always 1,reversal,1,0.1-0.25%,False,False,False
+always 1,reversal,1,0.25-0.5%,False,False,False
+always 1,reversal,1,0.5% or more,False,False,False
+always 1,reversal,2,under 0.1%,False,False,False
+always 1,reversal,2,0.1-0.25%,False,False,False
+always 1,reversal,2,0.25-0.5%,False,False,False
+always 1,reversal,2,0.5% or more,False,False,False
+always 1,reversal,3,under 0.1%,False,False,False
+always 1,reversal,3,0.1-0.25%,False,False,False
+always 1,reversal,3,0.25-0.5%,False,False,False
+always 1,reversal,3,0.5% or more,False,False,False
+always 1,reversal,4,under 0.1%,False,False,False
+always 1,reversal,4,0.1-0.25%,False,False,False
+always 1,reversal,4,0.25-0.5%,False,False,False
+always 1,reversal,4,0.5% or more,False,False,False
+always 1,reversal,all,under 0.1%,False,False,False
+always 1,reversal,all,0.1-0.25%,False,False,False
+always 1,reversal,all,0.25-0.5%,False,False,False
+always 1,reversal,all,0.5% or more,False,False,False

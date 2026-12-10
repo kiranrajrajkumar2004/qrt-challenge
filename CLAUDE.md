@@ -33,13 +33,15 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `ret2_moves.py` | 9 Dec, exploratory, all dev days: today's and yesterday's moves together. The 2-day move (own and against the group) against today's call, by group and third of dev; the 2-day move by size; today against yesterday (the step-back case); yesterday's effect at the same size of today's move; and today minus part of yesterday: `python ret2_moves.py` (seconds). Writes `results/ret2_moves_*.csv` and `results/ret2_moves_report.md`; the reading is in `results/ret1_edge_notes.md` |
 | `ret1_tiers.py` | 9 Dec, exploratory, all dev days: inside each size tier of today's move (under 0.1%, 0.1–0.25%, 0.25–0.5%, 0.5% or more), 19 candidate features as calls in place of `sign(RET_1)`, and 11 splits looking for a half to flip, against a pass bar written in its docstring before the run (nothing passed): `python ret1_tiers.py` (about 15 s). Writes `results/ret1_tiers_*.csv` and `results/ret1_tiers_report.md`; the reading is in `results/ret1_edge_notes.md` |
 | `ret1_switch.py` | 9 Dec, exploratory walk-forward on dev: switch between `sign(RET_1)` and always 1 per group, per tier, or per group and tier, re-picked every 21 slots on the 600 slots before, with one book or six overlapping books: `python ret1_switch.py` (seconds). Writes `results/ret1_switch_*.csv` and `results/ret1_switch_report.md`; the reading is in `results/ret1_edge_notes.md` |
-| `screen.py` | Restart step 1 (10 Dec): the screen on all dev from day 0, singles. Every voting feature (1–21 and 23–37, each variant and lookback), shared and per group, against 100 random copies (30-slot blocks shuffled in time). It runs the thirds and groups (or turnover thirds) tests and the 4/13 presets rule: `python screen.py` (minutes). Writes `results/screen_singles.csv`, `results/screen_ideas.csv` and `results/screen_report.md`. The pairs and the sweep come next |
-| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py`, `test_screen.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
+| `screen.py` | Restart step 1 (10 Dec): the screen on all dev from day 0, singles. Every voting feature (1–21 and 23–37, each variant and lookback), shared and per group, against 100 random copies (30-slot blocks shuffled in time). It runs the thirds and groups (or turnover thirds) tests and the 4/13 presets rule: `python screen.py` (minutes). Writes `results/screen_singles.csv`, `results/screen_ideas.csv` and `results/screen_report.md`. The pairs and the sweep are in `screen_pairs.py` |
+| `screen_pairs.py` | Restart step 1, pairs and the sweep (10 Dec), on all dev from day 0: the written pairs P1–P8 at each lookback, and the sweep (every voting feature at its best lookback × each conditioner column × top and bottom half). 100 random copies with the partner shuffled; 20, 22 and 39 are swapped between allocations instead. A pair must beat its feature alone, and the sweep's bar is standardized. Copies keep missing rows in place, and "alone" is measured on the partner's rows (all four: Kiran, 10 Dec). `python screen_pairs.py` (about 3.5 min on 12 workers) writes `results/screen_pairs_written.csv`, `results/screen_pairs_sweep.csv` and `results/screen_pairs_report.md`. `python screen_pairs.py --move-missing --alone-all-rows --tag literal` writes the same without the two choices as `results/screen_pairs_literal_*`. The reading is in `results/screen_pairs_notes.md` |
+| `sv1_presence.py` | 10 Dec, exploratory, all dev days: report days (one date a week where every row has `SIGNED_VOLUME_1`), the allocations that report it daily, and the other rows. On each side: `sign(RET_1)` against always 1, by third and group, and a few features' tail edges: `python sv1_presence.py` (seconds). Writes `results/sv1_presence_*.csv` and `results/sv1_presence_report.md`; the reading is in `results/screen_pairs_notes.md` |
+| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py`, `test_screen.py`, `test_screen_pairs.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
 | `results/` | CSV results of the runs. The 7 Dec `solo_*`, `pairs_*` and `book_draft_*` files were picked on the folds themselves (in-sample), kept for the record |
 
 ## The data
 - A row is one allocation (a systematic strategy) on one date `TS`. There are 278 allocations in 4 `GROUP`s; an allocation never changes group.
-- `RET_1` to `RET_20` are the allocation's last 20 daily returns, `RET_1` the most recent. `SIGNED_VOLUME_1` to `SIGNED_VOLUME_20` work the same way; `SIGNED_VOLUME_1` is about 74% missing. `MEDIAN_DAILY_TURNOVER` is one number per row.
+- `RET_1` to `RET_20` are the allocation's last 20 daily returns, `RET_1` the most recent. `SIGNED_VOLUME_1` to `SIGNED_VOLUME_20` work the same way; `SIGNED_VOLUME_1` is about 74% missing. It is there for every row on one date a week (report days: 407 of 2,046 dev dates, mostly 5 slots apart; 22 of the 120 test dates). On other dates only about 9% of rows have it, mostly 24 allocations that report it daily, all in their group's fastest turnover third (`sv1_presence.py`). `MEDIAN_DAILY_TURNOVER` is one number per row.
 - `TS` labels are shuffled. A row on day t+1 repeats `RET_1` to `RET_19` of the same allocation's row on day t as `RET_2` to `RET_20`. That is how `qrt_date_order.csv` rebuilt the order: one timeline of about 2,486 days. It is a reliable order but not an exact day count; it can slip by a day around dates where a group is missing. Group 3 starts alone at `time` 0; groups 2, 4 and 1 join at `time` 493, 533 and 991 (dev rows, `ret1_edge.py`).
 - The 120 test dates sit outside that timeline, most likely after it: none lines up with any other date within 8 days, and 102 of them have all four groups.
 - The day effect is mostly within groups. On dev, date-and-group means explain 14.9% of the target's variance, against 6.2% for date means. Knowing each date-and-group majority would score 61.6%, against 57.1% by date. Always predicting 1 scores 50.84% on dev, and 50.2% to 51.5% across the four folds.
@@ -92,7 +94,7 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - A conditioner (c) is never a series alone.
 - **Random copies** (aggTrades' random series): a series' values are cut into 30-slot blocks and shuffled in time.
   - An allocation's own feature is shuffled per allocation, a group's per group, and a market one across all dates.
-  - For a pair or a sweep try, the partner is shuffled instead.
+  - For a pair or a sweep try, the partner is shuffled instead. Partners that barely change in time are swapped between allocations in the same group instead, as in "Pairs": turnover (20), follow-through (22) and reports daily (39).
 
 **Step 1 · Screen on all dev: is there any information?**
 - Each series' values on all dev rows go into 10 equal-count buckets (per group: the group's rows). Equal values share a bucket. The outcome is the share of rows with `target > 0`.
@@ -105,10 +107,14 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - Features 4 and 13 pass only if all three presets pass, each at its own lookback, in the same direction (8 Dec; aggTrades' "3 normalizers in a band"). Only the z-score version goes on.
 - **Then the pairs and the sweep.** This list is fixed now:
   - the written pairs P1–P8, at each lookback of their feature. A partner takes its feature's lookback, as in the 8 Dec code; 25 and 26 run at each of theirs.
-  - the sweep: every voting feature at the lookback with its largest |tail edge| (4 and 13: the z-score preset), with each conditioner column, in its top half and in its bottom half.
-- **A pair passes** when both:
-  - its |tail edge| minus its feature's alone beats 95 of 100 copies with the partner shuffled. For the sweep, it must beat the best copy over all its tries in the group set (Kiran, 7 Dec).
+  - the sweep: every voting feature at the lookback with its largest |tail edge| (4 and 13: the z-score preset), with each conditioner column, in its top half and in its bottom half. The report-day conditioners 38 and 39 joined on 10 Dec (Kiran), after the first run.
+- **A pair passes** when all three:
+  - its |tail edge| minus its feature's alone (its **gain**) is above 0: it beats its feature alone, as "Pairs" says (10 Dec).
+  - its gain beats 95 of 100 copies with the partner shuffled. For the sweep, it must beat the best copy over all its tries in the group set (Kiran, 7 Dec), on the standardized scale (Kiran, 10 Dec): each try's gain is first put on the scale of its own copies, (gain − the copies' mean) ÷ their standard deviation.
   - its own tail edge passes the thirds and groups tests.
+- Two more choices, kept by Kiran on 10 Dec after a run without them (`screen_pairs.py --move-missing --alone-all-rows --tag literal`). They change something only for a partner with missing readings: 31 (26% of rows have one) and 20 (99%).
+  - A copy keeps the partner's missing rows in place.
+  - "Its feature's alone" is measured on the rows where the partner has a reading.
 - In the screen, 22 for each third's rows is measured on the other two thirds (as fix 1).
 - Only passing series go to step 2.
 
@@ -147,12 +153,12 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - Of the six versions, the pick is the one with the highest sealed-walk-forward Sharpe of excess P&L, among those that beat 9 of their 10 random books and keep their correlation with always 1 under 0.5. All six are reported.
 - If none qualifies, the pipeline has found nothing better than `sign(RET_1)`, and Kiran decides what next.
 
-## Features (1–22 confirmed by Kiran 7 Dec; 23–37 added 9 and 10 Dec, not yet tested)
+## Features (1–22 confirmed by Kiran 7 Dec; 23–37 added 9 and 10 Dec; 38–39 added 10 Dec)
 - Lookbacks k: 3, 5, 10 and 20 days (presets need at least 5). "Today" is `RET_1`. Group and market values are averages over the rows on the same `TS`.
 - No rulers from training (decided 7 Dec), and no threshold inside a feature: the test only has each row's own date, and a strategy can change after the training period. Since 10 Dec, the restart's grid sets thresholds on a feature's 0–1 value: they decide where it votes, not what it is. Each value becomes a number from 0 to 1 using only the rows on its own `TS`:
   - against its own other days in the 20-day window: the presets (4, 13), dispersion (5), and k-day volatility against the 20-day volatility (6, 14; k below 20);
   - against peers on the same `TS`: within the group (15, 16, 17, 20, 22, 37) or across all allocations (9);
-  - shares as they are: breadth (3), up-day count ÷ k (11), signed streak ÷ 40 + 0.5 (12), group follow-through (25), trend agreement (33); a correlation as (x + 1) ÷ 2 (26);
+  - shares as they are: breadth (3), up-day count ÷ k (11), signed streak ÷ 40 + 0.5 (12), group follow-through (25), trend agreement (33), report day (38); a correlation as (x + 1) ÷ 2 (26); yes or no as 1 or 0 (39);
   - self-scaled numbers through a fixed bell curve (the normal CDF, so 0 becomes 0.5): z-scores against the window, and k-day means divided by their own standard deviation and multiplied by √k (1, 2, 7, 8, 10, 18, 19, 23, 24, 27–30, 32, 34–36). 31 is 30, flipped on a down day.
   - Nothing comes from history (rule 1), except follow-through (22). Beta (17) is computed from the same 20 days.
   - A conditioner's top half means above the middle of its own comparison.
@@ -227,6 +233,13 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 36. Skew: the sample skewness of `RET_1` to `RET_20` (adjusted for the number of days) ÷ its standard error for normal days, through the bell curve. The standard error is √(6n(n − 1) ÷ ((n − 2)(n + 1)(n + 3))), with n the days present (at least 10).
 37. Kurtosis (c): the excess kurtosis of `RET_1` to `RET_20`, ranked within the group on the same `TS`.
 
+**Report days (added 10 Dec, by Kiran, after the pairs screen; found on dev while checking its random copies)**
+
+38. Report day (c): the share of the rows on the same `TS` that have `SIGNED_VOLUME_1`. On about one date a week every row has it (the top half). On the other dates about 9% of rows do.
+39. Reports daily (c): on a date that is not a report day (38 at or below 0.5), 1 where the row has `SIGNED_VOLUME_1` and 0 where it does not. No reading on a report day, where every row has it. The top half is mostly 24 allocations that report it every day.
+- Both are conditioners because neither points up or down by itself. They say which features work on that row: on dev, momentum is weak on report days and strong for the daily reporters.
+- Unlike 1–37, they were found by looking at dev results, so the screen on dev is in-sample for them. The sealed walk-forward is their test.
+
 Not added: distance from the k-day high. Measured on the k-day range, it is 1 minus 13's min-max preset, so 13 already tests it.
 
 Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), distance from the k-day high, skew, kurtosis and the 20-day autocorrelation, raw `RET_2` to `RET_20`, raw signed volumes. Also dropped on 7 Dec: usual follow-through and hit rate, which came from training history. Their 20-day versions are the noisy 20-day autocorrelation (already dropped) and the up-day count at k = 20 (11). Follow-through came back on 8 Dec as 22, measured on the picking window only. On 10 Dec, skew and kurtosis came back as 36 and 37. The 20-day autocorrelation came back as 25, averaged over the group to cut the noise of one allocation's 20 days.
@@ -298,7 +311,11 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
 1. (done) The rules: the restart section, features 23–37 and pairs P6–P8 in this file.
 2. (done) Features 23–37 in `features.py` (`compute_new`), with checks.
 3. (done) Step 1, singles: screen every voting feature on all dev, shared and per group (`screen.py`). 130 of 400 tries go on (32 shared, all momentum). Reading: `results/screen_notes.md`.
-4. Step 1, pairs and the sweep.
+4. (done) Step 1, pairs and the sweep (`screen_pairs.py`), with 38 and 39 and the standardized bar (Kiran, 10 Dec).
+   - 5 of 130 written tries pass, none in its reasoned direction.
+   - 44 of 7,300 sweep tries pass: 8 with 39, none with 38.
+   - Without choices 1 and 2: 5 and 43, with 36 sweep passes in common. Kiran kept both choices.
+   - Reading: `results/screen_pairs_notes.md`.
 5. Steps 2 and 3: the grid, the books and the development walk-forward. The six versions are scored against `sign(RET_1)` and against their random books.
 6. Freeze.
 7. The sealed walk-forward, run once; step 4 picks a version.

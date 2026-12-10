@@ -1,6 +1,7 @@
-"""Features 1-21 of CLAUDE.md (confirmed by Kiran 7 Dec) in compute(), and features 23-37 (added 9 and 10 Dec)
-in compute_new(), each a number from 0 to 1. compute() is unchanged since the 8 Dec walk-forward, so its runs
-repeat exactly; compute_all() gives both.
+"""Features 1-21 of CLAUDE.md (confirmed by Kiran 7 Dec) in compute(), features 23-37 (added 9 and 10 Dec) in
+compute_new(), and the report-day conditioners 38 and 39 (added 10 Dec) in compute_report(), each a number from
+0 to 1. compute() is unchanged since the 8 Dec walk-forward, so its runs repeat exactly; compute_all() gives all
+three.
 
 Rule 1: a value uses only the row's own 20 days (returns and signed volumes), its
 MEDIAN_DAILY_TURNOVER and GROUP, and the other rows on the same TS. Nothing from other dates and
@@ -51,6 +52,8 @@ KS_MARKET = (1, 3, 5, 10, 20)
 KS_VOL = (3, 5, 10)
 CONDITIONERS = (5, 6, 14, 17, 20)      # in compute(); 22 (follow-through) comes from follow_through()
 NEW_CONDITIONERS = (25, 26, 31, 37)    # in compute_new()
+REPORT_CONDITIONERS = (38, 39)         # in compute_report()
+REPORT_DAY_SHARE = 0.5                 # a report day: more than half the date's rows have SIGNED_VOLUME_1
 SHAPE_MIN_DAYS = 10                    # 36 and 37 need at least 10 of the 20 days
 FT_PRIOR_ROWS = 600                    # follow-through's pull toward its group: (n own + 600 group) / (n + 600)
 FT_MIN_ROWS = 3                        # DEFAULT: fewer window rows (or no spread) -> the group's value
@@ -441,11 +444,29 @@ def compute_new(X):
     return pd.DataFrame(F, index=X.index), catalog
 
 
+def compute_report(X):
+    """Features 38 and 39 of CLAUDE.md (added 10 Dec, after the pairs screen; found on dev): report days. Both are
+    conditioners. X as for compute(). Returns (F, catalog) like compute().
+    - 38, report day (c): the share of the rows on the same TS that have SIGNED_VOLUME_1. On about one date a
+      week every row has it (the top half); on the other dates about 9% of rows do.
+    - 39, reports daily (c): on a date that is not a report day (38 at or below 0.5), 1 where the row has
+      SIGNED_VOLUME_1 and 0 where it does not. No reading on a report day, where every row has it.
+    Rule 1: 38 uses only the rows on the row's own TS; 39 uses the row itself and 38."""
+    ts = pd.factorize(X["TS"])[0]
+    has = X["SIGNED_VOLUME_1"].notna().to_numpy()
+    f38 = (np.bincount(ts, weights=has) / np.bincount(ts))[ts]
+    f39 = np.where(f38 > REPORT_DAY_SHARE, np.nan, has.astype(float))
+    catalog = pd.DataFrame([
+        {"name": "f38", "feature": 38, "variant": "", "family": "f38", "k": None, "level": "ts", "role": "cond"},
+        {"name": "f39", "feature": 39, "variant": "", "family": "f39", "k": None, "level": "row", "role": "cond"}])
+    catalog["k"] = catalog["k"].astype("Int64")
+    return pd.DataFrame({"f38": f38, "f39": f39}, index=X.index), catalog
+
+
 def compute_all(X):
-    """Features 1-21 and 23-37 together (22 still comes from follow_through)."""
-    F1, c1 = compute(X)
-    F2, c2 = compute_new(X)
-    return pd.concat([F1, F2], axis=1), pd.concat([c1, c2], ignore_index=True)
+    """Features 1-21, 23-37, 38 and 39 together (22 still comes from follow_through)."""
+    parts = [compute(X), compute_new(X), compute_report(X)]
+    return pd.concat([f for f, _ in parts], axis=1), pd.concat([c for _, c in parts], ignore_index=True)
 
 
 def _corr_by(key, a, b):

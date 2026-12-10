@@ -272,7 +272,26 @@ def test_new_ranges_levels_and_catalog():
         if c["level"] == "cell":
             assert F[c["name"]].groupby(cell).nunique(dropna=False).max() == 1, c["name"]
     Fa, ca = ft.compute_all(X)
-    assert Fa.shape[1] == len(ca) == len(cat) + len(ft.compute(X)[1])
+    assert Fa.shape[1] == len(ca) == len(cat) + len(ft.compute(X)[1]) + len(ft.compute_report(X)[1])
+
+
+# ---------------------------------------------------------------- features 38-39 (compute_report)
+
+def test_report_days():
+    """38: the share of the date's rows with SIGNED_VOLUME_1; 39: present or not, on other dates only."""
+    a = frame([tail(20, 1)] * 4, [1, 1, 2, 2], ts="D0", svols=np.ones((4, 20)))         # every row has it
+    b = frame([tail(20, 2)] * 4, [1, 1, 2, 2], ts="D1", svols=np.ones((4, 20)))
+    b.loc[[1, 2, 3], "SIGNED_VOLUME_1"] = np.nan                                        # one row of four has it
+    X = pd.concat([a, b], ignore_index=True)
+    F, cat = ft.compute_report(X)
+    assert np.allclose(F["f38"], [1, 1, 1, 1, 0.25, 0.25, 0.25, 0.25])
+    assert F["f39"].iloc[:4].isna().all() and list(F["f39"].iloc[4:]) == [1.0, 0.0, 0.0, 0.0]
+    part, _ = ft.compute_report(X[X["TS"] == "D1"])                                     # rule 1: its own TS only
+    assert np.allclose(part.to_numpy(), F.iloc[4:].to_numpy(), equal_nan=True)
+    assert list(cat["role"]) == ["cond", "cond"] and list(cat["level"]) == ["ts", "row"]
+    assert set(cat["feature"]) == set(ft.REPORT_CONDITIONERS)
+    Fs, _ = ft.compute_report(synth(seed=27))
+    assert ((Fs.to_numpy() >= 0) | np.isnan(Fs.to_numpy())).all() and (Fs.to_numpy()[~np.isnan(Fs.to_numpy())] <= 1).all()
 
 
 if __name__ == "__main__":

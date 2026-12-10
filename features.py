@@ -1,4 +1,6 @@
-"""Features 1-21 of CLAUDE.md ("Features (final, confirmed by Kiran 7 Dec)"), each a number from 0 to 1.
+"""Features 1-21 of CLAUDE.md (confirmed by Kiran 7 Dec) in compute(), and features 23-37 (added 9 and 10 Dec)
+in compute_new(), each a number from 0 to 1. compute() is unchanged since the 8 Dec walk-forward, so its runs
+repeat exactly; compute_all() gives both.
 
 Rule 1: a value uses only the row's own 20 days (returns and signed volumes), its
 MEDIAN_DAILY_TURNOVER and GROUP, and the other rows on the same TS. Nothing from other dates and
@@ -48,6 +50,8 @@ KS_PRESET = (5, 10, 20)
 KS_MARKET = (1, 3, 5, 10, 20)
 KS_VOL = (3, 5, 10)
 CONDITIONERS = (5, 6, 14, 17, 20)      # in compute(); 22 (follow-through) comes from follow_through()
+NEW_CONDITIONERS = (25, 26, 31, 37)    # in compute_new()
+SHAPE_MIN_DAYS = 10                    # 36 and 37 need at least 10 of the 20 days
 FT_PRIOR_ROWS = 600                    # follow-through's pull toward its group: (n own + 600 group) / (n + 600)
 FT_MIN_ROWS = 3                        # DEFAULT: fewer window rows (or no spread) -> the group's value
 
@@ -285,6 +289,163 @@ def compute(X):
 def voting(catalog):
     """Names of the voting features (conditioners never vote alone)."""
     return catalog.loc[catalog["role"] == "vote", "name"].tolist()
+
+
+# ---------------------------------------------------------------- features 23-37 (added 9 and 10 Dec)
+
+def _sign_match_share(M, k):
+    """Each row's share of day pairs among its first k columns (newest first) whose signs match. Pairs
+    with a zero or missing day are skipped."""
+    a, b = M[:, :k - 1], M[:, 1:k]
+    ok = ~np.isnan(a) & ~np.isnan(b) & (a != 0) & (b != 0)
+    n = ok.sum(axis=1)
+    hit = (ok & (np.sign(a) == np.sign(b))).sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(n > 0, hit / n, np.nan)
+
+
+def _cell_rank_corr(M, cell, n_cell, k):
+    """Per cell: the mean, over the day pairs among the first k columns, of the rank correlation across the
+    cell's rows between one day's returns and the day before's, as (x + 1) / 2. A pair counts in a cell
+    with at least 3 rows holding both days and some spread in both."""
+    total, count = np.zeros(n_cell), np.zeros(n_cell)
+    for j in range(k - 1):
+        both = ~np.isnan(M[:, j]) & ~np.isnan(M[:, j + 1])
+        c = cell[both]
+        ra = pd.Series(M[both, j]).groupby(c).rank().to_numpy()
+        rb = pd.Series(M[both, j + 1]).groupby(c).rank().to_numpy()
+        n = np.bincount(c, minlength=n_cell)
+        sa, sb = np.bincount(c, ra, n_cell), np.bincount(c, rb, n_cell)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            va = np.bincount(c, ra * ra, n_cell) - sa * sa / n
+            vb = np.bincount(c, rb * rb, n_cell) - sb * sb / n
+            r = (np.bincount(c, ra * rb, n_cell) - sa * sb / n) / np.sqrt(va * vb)
+        good = (n >= 3) & (va > 1e-9) & (vb > 1e-9)
+        total[good] += r[good]
+        count[good] += 1
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(count > 0, (total / count + 1) / 2, np.nan)
+
+
+def _moments(M):
+    """Per row: days present n, and the central moments m2, m3, m4 (divided by n), skipping NaN."""
+    mean, _, n = _mean_sd(M)
+    D = np.where(np.isnan(M), 0.0, M - mean[:, None])
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return n, (D ** 2).sum(axis=1) / n, (D ** 3).sum(axis=1) / n, (D ** 4).sum(axis=1) / n
+
+
+def compute_new(X):
+    """Features 23-37 of CLAUDE.md (added 9 and 10 Dec), each a number from 0 to 1, under the same rule 1
+    and conventions as compute(). X as for compute(). Returns (F, catalog) like compute().
+
+    Choices CLAUDE.md leaves open (DEFAULT):
+    - 25 skips day pairs with a zero or missing day. 26 needs 3 rows with both days in the cell.
+    - 27 has one column per source group h (1-4, variant "h1".."h4"); a row of group h gets no reading.
+    - 28's fast half: turnover strictly above the group's median that day.
+    - 30 and 31 use SIGNED_VOLUME_1..k (today included), demeaned like 18.
+    - 32: a day with a missing signed volume weighs 1; a row whose 20 days have no signed volume
+      weighs every day 1.
+    - 33 counts a sum of exactly 0 as not above 0.
+    - 36: the skewness m3 / m2^1.5 over its standard error for normal days, sqrt(6(n - 2) / ((n + 1)(n + 3))).
+      This gives the same number as the adjusted skewness over the standard error quoted in CLAUDE.md.
+      36 and 37 need 10 days and some spread."""
+    Rm = X[RET].to_numpy(dtype=float)
+    Sm = X[SVOL].to_numpy(dtype=float)
+    n_rows = len(Rm)
+    rows = np.arange(n_rows)
+    ts = pd.factorize(X["TS"])[0]
+    grp = X["GROUP"].to_numpy()
+    cell, cell_keys = pd.factorize(ts.astype(np.int64) * 8 + grp)
+    n_ts, n_cell = ts.max() + 1, len(cell_keys)
+    cell_ts = (np.asarray(cell_keys) // 8).astype(np.int64)
+    cell_grp = (np.asarray(cell_keys) % 8).astype(np.int64)
+    G = _key_mean(Rm, cell, n_cell)
+    _, sd20, _ = _mean_sd(Rm)
+    F, cat = {}, []
+
+    def add(name, values, feature, variant="", k=None, level="row", role="vote"):
+        F[name] = np.asarray(values, dtype=float)
+        cat.append({"name": name, "feature": feature, "variant": variant, "family": name.split("_k")[0],
+                    "k": k, "level": level, "role": role})
+
+    # Today's move, sized
+    add("f23", _bell_today(Rm), 23)
+    add("f24", _bell_today(Rm - G[cell]), 24)
+
+    # Is momentum working now?
+    for k in KS:
+        add(f"f25_k{k}", _key_mean(_sign_match_share(Rm, k)[:, None], cell, n_cell)[cell, 0], 25, k=k,
+            level="cell", role="cond")
+    for k in KS:
+        add(f"f26_k{k}", _cell_rank_corr(Rm, cell, n_cell, k)[cell], 26, k=k, level="cell", role="cond")
+
+    # Other groups and the fast half
+    v01 = _bell_today(G)
+    for h in (1, 2, 3, 4):
+        by_ts = np.full(n_ts, np.nan)
+        hc = np.flatnonzero(cell_grp == h)
+        by_ts[cell_ts[hc]] = v01[hc]
+        add(f"f27_h{h}", np.where(grp != h, by_ts[ts], np.nan), 27, f"h{h}", level="cell")
+    tov = X["MEDIAN_DAILY_TURNOVER"].to_numpy(dtype=float)
+    fast = tov > pd.Series(tov).groupby(cell).transform("median").to_numpy()      # NaN is never fast
+    add("f28", _bell_today(_key_mean(np.where(fast[:, None], Rm, np.nan), cell, n_cell))[cell], 28, level="cell")
+
+    # The own move, other ways
+    beta = _beta(Rm, G[cell])
+    add("f29", _bell_today(Rm - beta[:, None] * G[cell]), 29)
+    r1 = Rm[:, 0]
+    for k in KS:
+        f30 = _bell_z(Sm[:, :k])
+        add(f"f30_k{k}", f30, 30, k=k)
+        add(f"f31_k{k}", np.where(r1 > 0, f30, np.where(r1 < 0, 1 - f30, np.nan)), 31, k=k, role="cond")
+    A = np.abs(Sm)
+    a_n = (~np.isnan(A)).sum(axis=1)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        W = A / (np.nansum(A, axis=1) / a_n)[:, None]
+    W = np.where(np.isfinite(W), W, 1.0)
+    for k in KS:
+        ok = ~np.isnan(Rm[:, :k])
+        num = np.where(ok, W[:, :k] * Rm[:, :k], 0.0).sum(axis=1)
+        den = sd20 * np.sqrt(np.where(ok, W[:, :k] ** 2, 0.0).sum(axis=1))
+        with np.errstate(invalid="ignore", divide="ignore"):
+            add(f"f32_k{k}", np.where(ok.any(axis=1) & (den > 0), ndtr(num / den), np.nan), 32, k=k)
+    sums = np.column_stack([np.where(np.isnan(Rm[:, :k]).all(axis=1), np.nan, np.nansum(Rm[:, :k], axis=1))
+                            for k in (1, 3, 5, 10, 20)])
+    add("f33", _up_share(sums), 33)
+    absR = np.abs(Rm)
+    for k in KS:
+        Ak = np.where(np.isnan(absR[:, :k]), -1.0, absR[:, :k])
+        big = Rm[rows, np.argmax(Ak, axis=1)]
+        with np.errstate(invalid="ignore"):
+            add(f"f34_k{k}", np.where(Ak.max(axis=1) >= 0, ndtr(big / sd20), np.nan), 34, k=k)
+    present = ~np.isnan(absR)
+    med = np.full(n_rows, np.nan)
+    has = present.any(axis=1)
+    med[has] = np.nanmedian(absR[has], axis=1)
+    real = absR >= med[:, None]                                                # NaN compares False
+    with np.errstate(invalid="ignore"):
+        add("f35", np.where(real.any(axis=1), ndtr(Rm[rows, np.argmax(real, axis=1)] / sd20), np.nan), 35)
+
+    # Shape of the 20 days
+    n, m2, m3, m4 = _moments(Rm)
+    ok = (n >= SHAPE_MIN_DAYS) & (m2 > 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        skew_z = (m3 / m2 ** 1.5) / np.sqrt(6 * (n - 2) / ((n + 1) * (n + 3)))
+        kurt = m4 / m2 ** 2 - 3
+    add("f36", np.where(ok, ndtr(skew_z), np.nan), 36)
+    add("f37", _pct_within(np.where(ok, kurt, np.nan), cell), 37, role="cond")
+
+    catalog = pd.DataFrame(cat)
+    catalog["k"] = catalog["k"].astype("Int64")
+    return pd.DataFrame(F, index=X.index), catalog
+
+
+def compute_all(X):
+    """Features 1-21 and 23-37 together (22 still comes from follow_through)."""
+    F1, c1 = compute(X)
+    F2, c2 = compute_new(X)
+    return pd.concat([F1, F2], axis=1), pd.concat([c1, c2], ignore_index=True)
 
 
 def _corr_by(key, a, b):

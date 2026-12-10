@@ -156,6 +156,125 @@ def test_ranges_levels_and_catalog():
     assert F.notna().mean().min() > 0.95
 
 
+# ---------------------------------------------------------------- features 23-37 (compute_new)
+
+def test_new_today_and_own_move():
+    rng = np.random.default_rng(20)
+    rows = rng.normal(0, 1, (4, 20))
+    F, _ = ft.compute_new(frame(rows, [1, 1, 1, 2]))
+    for i in range(4):
+        assert np.isclose(F.loc[i, "f23"], norm.cdf(rows[i, 0] / np.std(rows[i], ddof=1)))
+    G1 = rows[:3].mean(0)
+    for i in range(3):
+        e = rows[i] - G1
+        assert np.isclose(F.loc[i, "f24"], norm.cdf(e[0] / np.std(e, ddof=1)))
+        b = np.polyfit(G1, rows[i], 1)[0]
+        res = rows[i] - b * G1
+        assert np.isclose(F.loc[i, "f29"], norm.cdf(res[0] / np.std(res, ddof=1)))
+    assert np.isnan(F.loc[3, "f24"]) and np.isnan(F.loc[3, "f29"])        # alone in its group: no gap
+
+
+def test_new_group_follow_through():
+    up = [1.0] * 20                                                         # every day pair matches
+    alt = [(-1.0) ** j for j in range(20)]                                  # no day pair matches
+    F, _ = ft.compute_new(frame([up, alt, up, up], [1, 1, 2, 2]))
+    for k in (3, 5, 10, 20):
+        assert np.isclose(F.loc[0, f"f25_k{k}"], 0.5) and np.isclose(F.loc[2, f"f25_k{k}"], 1.0)
+    same = np.array([[1.0] * 20, [2.0] * 20, [3.0] * 20])                  # same order every day: +1
+    flip = same.copy()
+    flip[:, 1::2] = same[::-1, 1::2]                                        # order reversed day to day: -1
+    F, _ = ft.compute_new(frame(np.vstack([same, flip]), [1, 1, 1, 2, 2, 2]))
+    for k in (3, 5, 10, 20):
+        assert np.allclose(F.loc[:2, f"f26_k{k}"], 1.0) and np.allclose(F.loc[3:, f"f26_k{k}"], 0.0)
+
+
+def test_new_other_group_and_fast_half():
+    rows = np.random.default_rng(21).normal(0, 1, (6, 20))
+    F, _ = ft.compute_new(frame(rows, [1, 1, 1, 1, 2, 2], turnover=[4.0, 3.0, 2.0, 1.0, 1.0, 1.0]))
+    phi = lambda s: norm.cdf(s[0] / np.std(s, ddof=1))                     # noqa: E731
+    G1, G2 = rows[:4].mean(0), rows[4:].mean(0)
+    assert np.allclose(F.loc[:3, "f27_h2"], phi(G2)) and np.allclose(F.loc[4:, "f27_h1"], phi(G1))
+    assert F.loc[:3, "f27_h1"].isna().all() and F[["f27_h3", "f27_h4"]].isna().all().all()
+    assert np.allclose(F.loc[:3, "f28"], phi(rows[:2].mean(0)))            # turnover above the median, 2.5
+    assert F.loc[4:, "f28"].isna().all()                                    # equal turnover: no fast half
+
+
+def test_new_flow_and_trend():
+    rng = np.random.default_rng(22)
+    rets, sv = rng.normal(0, 1, (3, 20)), rng.normal(0, 1, (3, 20))
+    rets[0, 0], rets[1, 0] = abs(rets[0, 0]), -abs(rets[1, 0])              # an up day and a down day
+    sv[2, 0] = np.nan                                                       # no signed volume today
+    F, _ = ft.compute_new(frame(rets, [1, 1, 1], svols=sv))
+    for k in (3, 5, 10, 20):
+        w = sv[:2, :k]
+        z = norm.cdf((w[:, 0] - w.mean(1)) / w.std(1, ddof=1))
+        assert np.allclose(F.loc[:1, f"f30_k{k}"], z) and np.isnan(F.loc[2, f"f30_k{k}"])
+        assert np.isclose(F.loc[0, f"f31_k{k}"], z[0]) and np.isclose(F.loc[1, f"f31_k{k}"], 1 - z[1])
+        assert np.isnan(F.loc[2, f"f31_k{k}"])
+    for i in range(3):
+        r, a = rets[i], np.abs(sv[i])
+        wt = np.where(np.isnan(a), 1.0, a / np.nanmean(a))
+        sd = np.std(r, ddof=1)
+        for k in (3, 5, 10, 20):
+            v = norm.cdf((wt[:k] * r[:k]).sum() / (sd * np.sqrt((wt[:k] ** 2).sum())))
+            assert np.isclose(F.loc[i, f"f32_k{k}"], v)
+            assert np.isclose(F.loc[i, f"f34_k{k}"], norm.cdf(r[np.argmax(np.abs(r[:k]))] / sd))
+        assert np.isclose(F.loc[i, "f33"], np.mean([r[:k].sum() > 0 for k in (1, 3, 5, 10, 20)]))
+        j = np.flatnonzero(np.abs(r) >= np.median(np.abs(r)))[0]
+        assert np.isclose(F.loc[i, "f35"], norm.cdf(r[j] / sd))
+
+
+def test_new_shape():
+    from scipy.stats import kurtosis, skew
+    rng = np.random.default_rng(23)
+    rows = np.vstack([rng.normal(0, 1, (3, 20)), rng.standard_t(3, (1, 20))])
+    rows[2, 12:] = np.nan                                                   # 12 days present
+    F, _ = ft.compute_new(frame(rows, [1, 1, 1, 1]))
+    for i in range(4):
+        x = rows[i][~np.isnan(rows[i])]
+        n = len(x)
+        z = skew(x, bias=False) / np.sqrt(6 * n * (n - 1) / ((n - 2) * (n + 1) * (n + 3)))   # CLAUDE.md's form
+        assert np.isclose(F.loc[i, "f36"], norm.cdf(z))
+    ks = [kurtosis(r[~np.isnan(r)], fisher=True, bias=True) for r in rows]
+    assert np.allclose(F["f37"], (rankdata(ks) - 0.5) / 4)
+    F, _ = ft.compute_new(frame([[1.0, -1.0] + [np.nan] * 18], [1]))       # 2 days: too few for a shape
+    assert np.isnan(F.loc[0, "f36"]) and np.isnan(F.loc[0, "f37"])
+
+
+def test_new_nothing_from_other_dates():
+    """Rule 1 for 23-37: a date's values do not change when every other date is removed."""
+    X = synth(seed=24)
+    full, _ = ft.compute_new(X)
+    keep = X["TS"].isin(["D0002", "D0011", "D0026"])
+    part, _ = ft.compute_new(X[keep])
+    assert np.allclose(full[keep].to_numpy(), part.to_numpy(), rtol=0, atol=1e-12, equal_nan=True)
+
+
+def test_new_row_order_does_not_matter():
+    X = synth(seed=25)
+    full, _ = ft.compute_new(X)
+    perm = np.random.default_rng(25).permutation(len(X))
+    shuffled, _ = ft.compute_new(X.iloc[perm])
+    assert np.allclose(full.loc[shuffled.index].to_numpy(), shuffled.to_numpy(), rtol=0, atol=1e-12,
+                       equal_nan=True)
+
+
+def test_new_ranges_levels_and_catalog():
+    X = synth(seed=26)
+    F, cat = ft.compute_new(X)
+    v = F.to_numpy()
+    assert np.all((v[~np.isnan(v)] >= 0) & (v[~np.isnan(v)] <= 1))
+    assert len(ft.voting(cat)) == 23 and (cat["role"] == "cond").sum() == 13
+    assert set(cat.loc[cat["role"] == "cond", "feature"]) == set(ft.NEW_CONDITIONERS)
+    assert set(cat["feature"]) == set(range(23, 38))
+    cell = X["TS"] + "|" + X["GROUP"].astype(str)
+    for _, c in cat.iterrows():
+        if c["level"] == "cell":
+            assert F[c["name"]].groupby(cell).nunique(dropna=False).max() == 1, c["name"]
+    Fa, ca = ft.compute_all(X)
+    assert Fa.shape[1] == len(ca) == len(cat) + len(ft.compute(X)[1])
+
+
 if __name__ == "__main__":
     tests = [(name, fn) for name, fn in globals().items() if name.startswith("test_") and callable(fn)]
     failed = 0

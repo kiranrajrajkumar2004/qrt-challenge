@@ -33,7 +33,8 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `ret2_moves.py` | 9 Dec, exploratory, all dev days: today's and yesterday's moves together. The 2-day move (own and against the group) against today's call, by group and third of dev; the 2-day move by size; today against yesterday (the step-back case); yesterday's effect at the same size of today's move; and today minus part of yesterday: `python ret2_moves.py` (seconds). Writes `results/ret2_moves_*.csv` and `results/ret2_moves_report.md`; the reading is in `results/ret1_edge_notes.md` |
 | `ret1_tiers.py` | 9 Dec, exploratory, all dev days: inside each size tier of today's move (under 0.1%, 0.1–0.25%, 0.25–0.5%, 0.5% or more), 19 candidate features as calls in place of `sign(RET_1)`, and 11 splits looking for a half to flip, against a pass bar written in its docstring before the run (nothing passed): `python ret1_tiers.py` (about 15 s). Writes `results/ret1_tiers_*.csv` and `results/ret1_tiers_report.md`; the reading is in `results/ret1_edge_notes.md` |
 | `ret1_switch.py` | 9 Dec, exploratory walk-forward on dev: switch between `sign(RET_1)` and always 1 per group, per tier, or per group and tier, re-picked every 21 slots on the 600 slots before, with one book or six overlapping books: `python ret1_switch.py` (seconds). Writes `results/ret1_switch_*.csv` and `results/ret1_switch_report.md`; the reading is in `results/ret1_edge_notes.md` |
-| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
+| `screen.py` | Restart step 1 (10 Dec): the screen on all dev from day 0, singles. Every voting feature (1–21 and 23–37, each variant and lookback), shared and per group, against 100 random copies (30-slot blocks shuffled in time). It runs the thirds and groups (or turnover thirds) tests and the 4/13 presets rule: `python screen.py` (minutes). Writes `results/screen_singles.csv`, `results/screen_ideas.csv` and `results/screen_report.md`. The pairs and the sweep come next |
+| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py`, `test_screen.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
 | `results/` | CSV results of the runs. The 7 Dec `solo_*`, `pairs_*` and `book_draft_*` files were picked on the folds themselves (in-sample), kept for the record |
 
 ## The data
@@ -296,7 +297,7 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
 ## Plan (restart, 10 Dec; steps in order)
 1. (done) The rules: the restart section, features 23–37 and pairs P6–P8 in this file.
 2. (done) Features 23–37 in `features.py` (`compute_new`), with checks.
-3. Step 1, singles: screen every voting feature on all dev, shared and per group (`screen.py`).
+3. (done) Step 1, singles: screen every voting feature on all dev, shared and per group (`screen.py`). 130 of 400 tries go on (32 shared, all momentum). Reading: `results/screen_notes.md`.
 4. Step 1, pairs and the sweep.
 5. Steps 2 and 3: the grid, the books and the development walk-forward. The six versions are scored against `sign(RET_1)` and against their random books.
 6. Freeze.

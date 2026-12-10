@@ -1,0 +1,11 @@
+idea,group_set,pct,z,mm,passes,direction,z_columns_on
+4,all,momentum,momentum,momentum,True,momentum,f04z_k10;f04z_k20
+4,1,momentum,momentum,momentum,True,momentum,f04z_k10;f04z_k20
+4,2,momentum,,,False,,
+4,3,,,,False,,
+4,4,,,,False,,
+13,all,momentum,momentum,momentum,True,momentum,f13z_k5;f13z_k10;f13z_k20
+13,1,momentum,momentum,momentum,True,momentum,f13z_k5;f13z_k10;f13z_k20
+13,2,momentum,momentum,momentum,True,momentum,f13z_k5;f13z_k10;f13z_k20
+13,3,,,,False,,
+13,4,momentum,momentum,momentum,True,momentum,f13z_k5;f13z_k10;f13z_k20

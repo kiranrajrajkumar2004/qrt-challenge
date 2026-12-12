@@ -35,8 +35,11 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `ret1_switch.py` | 9 Dec, exploratory walk-forward on dev: switch between `sign(RET_1)` and always 1 per group, per tier, or per group and tier, re-picked every 21 slots on the 600 slots before, with one book or six overlapping books: `python ret1_switch.py` (seconds). Writes `results/ret1_switch_*.csv` and `results/ret1_switch_report.md`; the reading is in `results/ret1_edge_notes.md` |
 | `screen.py` | Restart step 1 (10 Dec): the screen on all dev from day 0, singles. Every voting feature (1–21 and 23–37, each variant and lookback), shared and per group, against 100 random copies (30-slot blocks shuffled in time). It runs the thirds and groups (or turnover thirds) tests and the 4/13 presets rule: `python screen.py` (minutes). Writes `results/screen_singles.csv`, `results/screen_ideas.csv` and `results/screen_report.md`. The pairs and the sweep are in `screen_pairs.py` |
 | `screen_pairs.py` | Restart step 1, pairs and the sweep (10 Dec), on all dev from day 0: the written pairs P1–P8 at each lookback, and the sweep (every voting feature at its best lookback × each conditioner column × top and bottom half). 100 random copies with the partner shuffled; 20, 22 and 39 are swapped between allocations instead. A pair must beat its feature alone, and the sweep's bar is standardized. Copies keep missing rows in place, and "alone" is measured on the partner's rows (all four: Kiran, 10 Dec). `python screen_pairs.py` (about 3.5 min on 12 workers) writes `results/screen_pairs_written.csv`, `results/screen_pairs_sweep.csv` and `results/screen_pairs_report.md`. `python screen_pairs.py --move-missing --alone-all-rows --tag literal` writes the same without the two choices as `results/screen_pairs_literal_*`. The reading is in `results/screen_pairs_notes.md` |
+| `grid.py` | Restart step 2 (v2, 12 Dec): the grid at each of the 68 decisions on dev (slots 600–2007, each on the 600 slots before it), for the series that passed step 1 and for 10 coin-flip copies of each, at both floors (1.5 and 1.2): `python grid.py`. Writes `results/grid_series.csv` (real), `results/grid_copies.csv` and `results/grid_report.md` |
+| `agreement.py` | Restart step 3, first part (12 Dec): the agreement table that sets X, on dev, without targets. At each decision, unit and floor, the series with a setting, their calls, each pair's agreement, the members an uncapped book gets at X = 50–100%, each series' share of `sign(RET_1)`'s call, and where an equal vote of the members calls against `sign(RET_1)`: `python agreement.py` (about 2 min, after `grid.py`). Writes `results/agreement_pairs.csv`, `results/agreement_joins.csv`, `results/agreement_series.csv` and `results/agreement_report.md` |
+| `books.py` | Restart step 3 (12 Dec): the books on the development walk-forward, with X = 90%. At each decision, for the real series and the 10 coin-flip copies: ranking, joining, members and stops; then the six versions × twenty-four combinations walked over slots 600–2015, the four ways to judge luck, and each way's false-pass rate on placebos: `python books.py` (after `grid.py`). Writes `results/books_walks.csv`, `results/books_luck.csv`, `results/books_daily.csv`, `results/books_members.csv` and `results/books_report.md` |
 | `sv1_presence.py` | 10 Dec, exploratory, all dev days: report days (one date a week where every row has `SIGNED_VOLUME_1`), the allocations that report it daily, and the other rows. On each side: `sign(RET_1)` against always 1, by third and group, and a few features' tail edges: `python sv1_presence.py` (seconds). Writes `results/sv1_presence_*.csv` and `results/sv1_presence_report.md`; the reading is in `results/screen_pairs_notes.md` |
-| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py`, `test_screen.py`, `test_screen_pairs.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
+| `test_scoring.py`, `test_features.py`, `test_pairs.py`, `test_book.py`, `test_walkforward.py`, `test_screen.py`, `test_screen_pairs.py`, `test_grid.py`, `test_agreement.py`, `test_books.py` | Checks on made-up data with known answers, e.g. `python test_walkforward.py` |
 | `results/` | CSV results of the runs. The 7 Dec `solo_*`, `pairs_*` and `book_draft_*` files were picked on the folds themselves (in-sample), kept for the record |
 
 ## The data
@@ -61,10 +64,10 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 3. **Walk-forward (restart, 10 Dec).** Decisions come only from days before the days they are scored on: a decision every 21 slots, on the 600 slots before it, with no gap. The screen reads all of dev, so the development walk-forward is in-sample for it, as in aggTrades; the sealed walk-forward is the test. Never pick on random-row or date-mixed cross-validation, or on the public leaderboard. (8 Dec version: each fold picked on the 600 days ending 20 days before it.)
 4. **Write all code fresh, in this folder.** No code or data from any other project on this machine. The code and write-up may be published.
 5. **Work is often driven remotely from a browser or phone.** Long runs write their results to `results/` as CSV and print a short summary.
-6. **No machine learning** (decided 7 Dec). Features become calls through the book below: a fixed vote, with nothing fitted except each member's direction and lookback.
+6. **No machine learning** (decided 7 Dec). Features become calls through the books (restart, step 3): a fixed vote, with nothing fitted except each member's direction, lookback and threshold (thresholds since 10 Dec), and, in the weighted and ranked votes, its floor Sharpe from the window (v2, Kiran, 12 Dec); with the fallback switch on, also each group's fallback call, one of three, from the window.
 
 ## Restart: the aggTrades pipeline from day 0 (Kiran, 10 Dec)
-This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped to QRT. It was written before any of its results.
+This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped to QRT. It was written before any of its results. Steps 2–4 are v2 (12 Dec): revised after Kiran's rule-by-rule review, before any v2 result (the "v2" list below says what changed).
 - It replaces the 8 Dec pipeline: the folds and their 20-day gap, the window gates, the 7 Dec book, and the versions V1–V4 with their pick rule. Those sections stay below for the record.
 - Rules 1, 2, 4, 5 and 6 still apply.
 
@@ -79,12 +82,24 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
   - The embargo and the sealed block (`time` 2016–2485) are opened together and run once.
   - Decisions keep coming every 21 slots, each made on the 600 slots before it.
   - Graded on slots 2036–2485.
-- **Test:** the 120 test dates are called by the six books live at the last slot.
+- **Test:** the 120 test dates are called by the six books live at the last slot, with their stop states.
 
 **The exam**
 - Each row is a +1 or −1 bet on tomorrow's direction; a date's P&L is 2 × (accuracy − 0.5). There are no costs.
-- The baseline is `sign(RET_1)`: wherever nothing votes, the call is `sign(RET_1)`.
-- A strategy's **excess** is its daily P&L minus `sign(RET_1)`'s on the same dates.
+- The baseline is `sign(RET_1)`: wherever nothing votes, the call is `sign(RET_1)`, unless step 3's fallback switch is on.
+- A cell's **own P&L** on a date (v2): over its unit's rows (A: every group; B: one group), the sum of its votes × (+1 if the row went up, −1 if not), silent rows 0, divided by the unit's rows that date.
+- A book's **excess** is its daily P&L minus `sign(RET_1)`'s on the same dates. Only finished books are judged on it: the luck test and step 4 (v2).
+
+**v2 (Kiran, 12 Dec, written before any v2 result)**
+The 10 Dec mapping, checked rule by rule against QRT (the "QRT pipeline v2" page). What changed:
+- **Score.** Each cell is scored on its own P&L, not its excess over `sign(RET_1)`. The excess score was the one QRT addition to the Alpha Plan; aggTrades scored each strategy on its own P&L. It asked every series to beat today's move alone, so `sign(RET_1)` and feature 23 scored exactly 0, and the pipeline could never find the strongest signal in the data.
+- **Floor.** Fixed and the same in every unit, with two run side by side: 1.5 (Kiran's crypto bar, aggTrades' B) and 1.2 (Kiran: a cell here can vote every day). The Alpha Plan's A floor, the level only 5% of random copies reach, is printed beside them, not used.
+- **Removed:** A's vote gate (the plan's "median coin ≥ 30 trades a year"; it shut out 39, which votes for 24 allocations by design), B's 50 dates, the short-side gate and the 60/40 rule. Accuracy counts up and down calls alike, and the correlation gate stops a cell that rides the up-drift.
+- **New:** a cell needs at least 10 dates with a vote in the window, so a few lucky votes can't pass (it takes 9 of 10 right at 1.5 and 8 of 10 at 1.2).
+- **Drawdown:** under 30% (40% if Sharpe ≥ 2.5) in every unit; A's 20% goes.
+- **Ranking:** the net survivor share, not the count. aggTrades' series all had the same 4,500 settings; here a series has 10 to 50 cells per direction.
+- **Books:** joining by call agreement, three voting systems, stops (from Kiran's "Ratio and Exit Test", 12 Nov, where they were a report only), and a fallback switch for rows where no member votes (Kiran, 12 Dec, after step 2: in group 3, `sign(RET_1)`'s Sharpe falls from 4.9 to −0.6 across the thirds of dev). Twenty-four combinations run on dev, and Kiran chooses one before the freeze.
+- **Luck (Kiran, 12 Dec, after the first step 2 run).** The first random copies, shuffled in time within each allocation, kept each allocation's long-run drift, dev's future included: 44% of A's copy series got a setting at 1.5. The copies now flip a series' direction at random instead (coin flips: 4.6% in A). Four ways to judge luck run side by side, and Kiran chooses one before the freeze: none, the luck test on the coin-flip copies, a t-stat, and a placebo test.
 
 **Series and random copies**
 - A **series** is one of:
@@ -95,6 +110,7 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - **Random copies** (aggTrades' random series): a series' values are cut into 30-slot blocks and shuffled in time.
   - An allocation's own feature is shuffled per allocation, a group's per group, and a market one across all dates.
   - For a pair or a sweep try, the partner is shuffled instead. Partners that barely change in time are swapped between allocations in the same group instead, as in "Pairs": turnover (20), follow-through (22) and reports daily (39).
+  - These are step 1's copies. The luck test's copies (step 2) are coin flips instead (12 Dec). Step 1's passes stand: there, the drift its shuffled copies kept only made the bar harder.
 
 **Step 1 · Screen on all dev: is there any information?**
 - Each series' values on all dev rows go into 10 equal-count buckets (per group: the group's rows). Equal values share a bucket. The outcome is the share of rows with `target > 0`.
@@ -118,40 +134,57 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - In the screen, 22 for each third's rows is measured on the other two thirds (as fix 1).
 - Only passing series go to step 2.
 
-**Step 2 · The grid, at each decision, on the 600 slots before it**
-- **Cells** of each passing series: lookback (where it has one) × threshold t = 0, 0.05, …, 0.45 × direction (momentum, reversal).
+**Step 2 · The grid, at each decision, on the 600 slots before it (v2)**
+- **Grid series.** One idea with only its lookback varying, in each unit where it passed step 1 (shared: A; group g: B in g):
+  - a single: a feature variant (features.py's `family`, such as f09, f13z, f03b or f27_h2) at all its lookbacks;
+  - a written pair: the pair at all its lookbacks, the partner following the feature's lookback as in step 1;
+  - a sweep try: its feature at the screened lookback, in the conditioner's half, at all the conditioner's lookbacks (6 and 14: 3, 5, 10; 25, 26 and 31: 3, 5, 10, 20; the others have none).
+  - It enters a unit when at least one of its lookbacks passed step 1 there. All its lookbacks are then cells, so the floor can test the neighbours.
+- **Cells:** lookback × threshold t = 0, 0.05, …, 0.45 × direction (momentum, reversal).
 - **Kiran's thresholds:** a cell votes only on rows where the series' value is more than t from 0.5.
-  - Momentum calls up above 0.5 + t and down below 0.5 − t; reversal the opposite. `sign(RET_1)` calls the rest.
+  - Momentum calls up above 0.5 + t and down below 0.5 − t; reversal the opposite. It is silent elsewhere.
   - This replaces 7 Dec's "no thresholds" for votes; features stay as they are.
-- **Score:** the Sharpe (√252) of the cell's excess daily P&L in the window.
-- **Floor:** a cell's lowest score over its 3×3 neighbours (lookback × threshold, same direction; 1×3 for a series without lookbacks).
-- **Gates** (A: one setting shared by every group; B: per group):
-
-| Gate | A | B |
-| --- | --- | --- |
-| Floor | At or above the level only 5% of random copies reach (set once in development, then frozen) | At least 1.5 |
-| Max drawdown of the excess P&L, scaled to 15% a year | Under 20% | Under 30% (under 40% if its Sharpe is 2.5 or more) |
-| Votes | The median allocation gets a vote on at least 30 days a year | At least 50 dates with a vote |
-| Short side | Up votes and down votes each beat their base rate | Down votes beat their base rate |
-| 60/40 | Up votes are 40–60% of its votes | Up votes are 40–60% of its votes |
-| Both | Daily P&L correlation with always 1 under 0.5; for 4 and 13, all three presets pass the same cell (3 in a band) | The same |
-
-- A series' **net survivor count** = surviving cells in its dominant direction minus those in the other.
+- **Score:** the Sharpe (√252) of the cell's own daily P&L over its unit's dates in the window. A cell with fewer than 10 dates with a vote has no score.
+- **Floor:** a cell's lowest score over its 3×3 neighbours (lookback × threshold, same direction; 1×3 for a series without lookbacks). A neighbour with no score fails the floor.
+- **Gates**, the same in every unit (a cell that passes them all survives):
+  - the floor at least 1.5, and separately at least 1.2: two runs side by side;
+  - at least 10 dates with a vote;
+  - max drawdown of the own P&L, scaled to 15% a year, under 30% (under 40% if the cell's Sharpe is 2.5 or more). The P&L adds up from 0 at the window's start, and the drawdown is the deepest fall below its running high, with the start counting as a high;
+  - daily P&L correlation with always 1 (same unit and dates) under 0.5;
+  - 4 and 13: the pct and mm presets survive the same cell (3 in a band). Only the z-score preset votes.
+- A series' **net survivor share** = (its survivors in its dominant direction − those in the other) ÷ its cells per direction. A series with as many survivors each way has no dominant direction and a share of 0.
+- Its **setting**: its survivor in the dominant direction with the highest floor (ties: the higher Sharpe, then the lower t, then the shorter lookback).
 - B needs the group's own history: a group that started after the window's first slot gets no B settings in that window.
+- Feature 22 (one sweep try uses it) is measured on the window only. In the window, each 200-slot block uses 22 measured on the other two (fix 1); a book's hold uses 22 measured on the whole window.
+- **Random copies** for the luck test, 10 per run: coin flips (Kiran, 12 Dec). A copy keeps the series' values but flips its direction at random per 30-slot block, at its feature's level (per allocation, per group, or per block of dates): x becomes 0.5 + s × (x − 0.5), with s = +1 or −1. A pair's or sweep try's partner is kept. All lookbacks of a series share copy c's flips. The copies then go through the same grid and gates.
+- **Report:** each unit's copy level (the best floor only 5% of copy series reach in a window: the Alpha Plan's A floor), and the share of copy series with a setting at each floor, beside the real series'.
 
-**Step 3 · The books**
-- **A:** rank series by net survivor count. Hold the top K, each at its best survivor (highest floor) in its dominant direction, for every group.
-- **B:** per group, rank series by the group's net survivor count. Hold the top K, each with the group's own settings.
-- **K** = 3, 5 or uncapped, so there are six versions (A and B × K).
-- **Votes:**
-  - Each member votes +1 or −1 on its rows.
-  - A new book every 21 slots is held 126 slots untouched, so six books are live, each with 1/6 of the vote.
-  - The call is the sign of the summed votes. No vote, or a tie, gives `sign(RET_1)`.
-- **Luck test:** the identical pipeline on 10 random copies (every series shuffled) gives 10 random books per version. A version must beat 9 of its 10 on excess P&L.
+**Step 3 · The books (v2)**
+- **A:** rank A's series by net survivor share. **B:** per group, rank the group's series by their share. A series with a share of 0 is never held.
+- **Joining:** in rank order, a series is skipped if its calls (at its setting) agree with a member's on more than X% of the rows both vote on in the window. Agreement uses no targets; X is set from a dev agreement table before any book is scored. **X = 90%** (Kiran, 12 Dec, from `results/agreement_report.md`: copies, such as one feature with another partner, or the series that read today's move, agree 93–100%; different ideas mostly 50–90%).
+- **K** = 3, 5 or uncapped: the first K series that join. Six versions (A and B × K). Each member keeps its setting for the book's 126 slots.
+- **Voting: three systems, side by side.**
+  - Equal: each member votes +1 or −1.
+  - Weighted: each member's vote counts its floor Sharpe from the window.
+  - Ranked: on each row, the voting member with the highest floor decides; the next one speaks only where all higher ones are silent.
+- **Live books:** a new book every 21 slots is held 126 slots, so six are live, each with an equal say. A book's vote on a row lies between −1 and +1: equal and weighted, its members' votes summed and divided by their total weight at its decision (equal: the member count); ranked, the deciding member's vote. The call is the sign of the six books' votes summed. No vote, or a tie, gives `sign(RET_1)`.
+- **Stops** (Kiran's "Ratio and Exit Test", 12 Nov):
+  - Each member's own P&L at its full vote is tracked from its book's first slot, using only dates already scored.
+  - 1 swing = its daily P&L standard deviation in the window × √126: its expected move over a hold.
+  - When it falls 1.5 swings below its running high (the start counts as a high, at 0), its weight halves from the next date. At 2.5 swings it is out for the rest of the book. No re-entry.
+  - The book keeps the scale set at its decision. In the ranked system, a halved member also sorts by its halved floor.
+- **Fallback switch** (Kiran, 12 Dec), on or off. Off: a row where no book votes, or where the books tie, gets `sign(RET_1)`. On: it gets its group's fallback. At each decision, for each group, that is whichever of `sign(RET_1)`, always 1 and minus `sign(RET_1)` has the highest own Sharpe on the group's rows in the window (ties: in that order). It is used until the next decision, in A and B alike. A group without a full window keeps `sign(RET_1)`.
+- **Twenty-four combinations:** floor (1.5, 1.2) × voting (equal, weighted, ranked) × stops (on, off) × fallback (on, off), each for the six versions, on the development walk-forward. Before the freeze, Kiran chooses one combination from these results; the sealed run runs only its six versions.
+- **Luck: four ways, side by side** (Kiran, 12 Dec), each reported for every version and combination. Kiran chooses one before the freeze, with the combination:
+  - none: only step 4's excess Sharpe above 0;
+  - the luck test: the identical pipeline (grid, gates, ranking, joining, voting, stops, fallback) on the 10 coin-flip copies gives 10 random books per version and combination. A version must beat 9 of its 10 on the Sharpe of excess P&L;
+  - the t-stat: the t-stat of the version's daily excess P&L is at least 2;
+  - the placebo: the version's excess Sharpe beats 95 of 100 placebos. A placebo is its own daily excess P&L with the sign flipped at random per 30-slot block, so no edge is left.
+- **Which way is better:** each way is also run on 100 placebos per version and combination, which counts how often it passes a book with no edge. That rate is reported beside the real versions it passes.
 
-**Step 4 · The pick (fixed now)**
-- Of the six versions, the pick is the one with the highest sealed-walk-forward Sharpe of excess P&L, among those that beat 9 of their 10 random books and keep their correlation with always 1 under 0.5. All six are reported.
-- If none qualifies, the pipeline has found nothing better than `sign(RET_1)`, and Kiran decides what next.
+**Step 4 · The pick (fixed now; v2)**
+- Of the chosen combination's six versions, the pick is the one with the highest sealed-walk-forward Sharpe of excess P&L, among those that pass the chosen luck rule, keep their correlation with always 1 under 0.5, and have an excess Sharpe above 0 (v2: the book must beat `sign(RET_1)`). All six are reported.
+- If none qualifies, the pipeline has found nothing better than `sign(RET_1)`, and the submission is `sign(RET_1)` (Kiran, 12 Dec).
 
 ## Features (1–22 confirmed by Kiran 7 Dec; 23–37 added 9 and 10 Dec; 38–39 added 10 Dec)
 - Lookbacks k: 3, 5, 10 and 20 days (presets need at least 5). "Today" is `RET_1`. Group and market values are averages over the rows on the same `TS`.
@@ -316,11 +349,15 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
    - 44 of 7,300 sweep tries pass: 8 with 39, none with 38.
    - Without choices 1 and 2: 5 and 43, with 36 sweep passes in common. Kiran kept both choices.
    - Reading: `results/screen_pairs_notes.md`.
-5. Steps 2 and 3: the grid, the books and the development walk-forward. The six versions are scored against `sign(RET_1)` and against their random books.
-6. Freeze.
-7. The sealed walk-forward, run once; step 4 picks a version.
-8. Call the test rows with the last six books, and write the submission file (`ROW_ID,prediction`, 31,870 rows, same order as X_test). Kiran submits and selects it by hand.
-9. The write-up (method only).
+5. (done 12 Dec) v2 of steps 2–4, after Kiran's rule-by-rule review. The PC's unpushed step 2 (v1) was dropped; step 2 is rebuilt on the laptop.
+6. (done 12 Dec) Step 2: the grid at each decision on dev, for the real series and 10 coin-flip copies (`grid.py`). Reading: `results/grid_report.md`.
+7. (done 12 Dec) Step 3: the agreement table (X = 90%, `agreement.py`), then the books, the twenty-four combinations on the development walk-forward, and the four ways to judge luck (`books.py`). Reading: `results/books_report.md`.
+   - Nothing clearly beats `sign(RET_1)` on dev. The best, Ball at 1.2 (weighted, stops off, fallback on), has an excess Sharpe of +0.46 (t 1.1), losing in the first two thirds of dev. The fallback switch alone, with no books, does as well (+0.53, t 1.3). A loses to `sign(RET_1)` (down to −1.1).
+   - False-pass rates on no-edge books: none 49%, the luck test 92% (the copies' books lose to `sign(RET_1)`, so the bar is low), the t-stat 7% (2–8% by book), the placebo 8.5% (about 6% on fresh placebos). Nothing passes the t-stat or the placebo.
+8. Kiran chooses one combination and one luck rule from step 3's results. Freeze.
+9. The sealed walk-forward, run once, for the chosen combination's six versions; step 4 picks a version.
+10. Call the test rows with the last six books, and write the submission file (`ROW_ID,prediction`, 31,870 rows, same order as X_test). Kiran submits and selects it by hand.
+11. The write-up (method only).
 
 The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fix`), and both of its runs picked V1. Its steps were:
 1. The scoring script and the baselines.

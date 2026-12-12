@@ -8,3 +8,6 @@
 # Python and Jupyter caches
 __pycache__/
 .ipynb_checkpoints/
+
+# Model inputs and calls rebuilt by models.py (large, never committed)
+/cache/

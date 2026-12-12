@@ -59,12 +59,12 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 - The restart (below) uses no folds and no 20-day gap. The screen uses the thirds of dev, and the walk-forward makes a decision every 21 slots. The folds belong to the 8 Dec pipeline.
 
 ## Rules
-1. **The 20-day rule (Kiran, 7 Dec).** A feature may use only the row's own 20 days (returns and signed volumes), its `MEDIAN_DAILY_TURNOVER` and `GROUP`, and the other rows on the same `TS` (any group). Nothing from other dates, and no numbers estimated from the training data: no rulers, no per-allocation traits, no stored distributions. Fixed math is fine (dividing by a value's own volatility, the bell curve). Training is used only for decisions: which features and pairs pass, their direction and lookback, and the book. The time order is for validation, never a feature. **One exception (Kiran, 8 Dec):** follow-through (22), a per-allocation trait. It is measured only on days before the decision it serves: the picking window, or in the screen the other two thirds of dev. It is never measured on the sealed block before that block is opened.
+1. **The 20-day rule (Kiran, 7 Dec).** A feature may use only the row's own 20 days (returns and signed volumes), its `MEDIAN_DAILY_TURNOVER` and `GROUP`, and the other rows on the same `TS` (any group). Nothing from other dates, and no numbers estimated from the training data: no rulers, no per-allocation traits, no stored distributions. Fixed math is fine (dividing by a value's own volatility, the bell curve). Training is used only for decisions: which features and pairs pass, their direction and lookback, the book, and the models' fitted numbers (Kiran, 12 Dec). The time order is for validation, never a feature. **Exceptions (Kiran, 8 and 12 Dec):** per-allocation traits learned from targets: follow-through (22), drift, and the hierarchical model's own numbers for each allocation ("The models"). Each is measured only on days before the decision it serves: the picking window, a model's training window, or, in the screen, the other two thirds of dev. None is measured on the sealed block before that block is opened. A row's `ALLOCATION` is used only to look them up.
 2. **The sealed block stays closed** until the pick rule is written down and the code is frozen with a hash: no targets, and no statistics on its returns or signed volumes (they are earlier sealed days' targets). Run it once.
-3. **Walk-forward (restart, 10 Dec).** Decisions come only from days before the days they are scored on: a decision every 21 slots, on the 600 slots before it, with no gap. The screen reads all of dev, so the development walk-forward is in-sample for it, as in aggTrades; the sealed walk-forward is the test. Never pick on random-row or date-mixed cross-validation, or on the public leaderboard. (8 Dec version: each fold picked on the 600 days ending 20 days before it.)
-4. **Write all code fresh, in this folder.** No code or data from any other project on this machine. The code and write-up may be published.
+3. **Walk-forward (restart, 10 Dec).** Decisions come only from days before the days they are scored on: a decision every 21 slots, on the 600 slots before it, with no gap. The models also run on all slots before the decision (Kiran, 12 Dec). The screen reads all of dev, so the development walk-forward is in-sample for it, as in aggTrades; the sealed walk-forward is the test. Never pick on random-row or date-mixed cross-validation, or on the public leaderboard. (8 Dec version: each fold picked on the 600 days ending 20 days before it.)
+4. **Write all code fresh, in this folder.** No code or data from any other project on this machine. Methods and settings may come from lucaspaulien/qrt-allocation-returns and MarcoGaloppo/qrt-hierarchical-bayes (both MIT), and the write-up credits them (Kiran, 12 Dec). The code and write-up may be published.
 5. **Work is often driven remotely from a browser or phone.** Long runs write their results to `results/` as CSV and print a short summary.
-6. **No machine learning** (decided 7 Dec). Features become calls through the books (restart, step 3): a fixed vote, with nothing fitted except each member's direction, lookback and threshold (thresholds since 10 Dec), and, in the weighted and ranked votes, its floor Sharpe from the window (v2, Kiran, 12 Dec); with the fallback switch on, also each group's fallback call, one of three, from the window.
+6. **Machine learning, beside the books (Kiran, 12 Dec; replaces 7 Dec's "no machine learning").** Four models may make the calls, as written in "The models". Their inputs and settings are fixed before any run, and every model run on dev is logged as a try. The books keep their rule: a fixed vote, with nothing fitted except each member's direction, lookback and threshold, and, in the weighted and ranked votes, its floor Sharpe from the window. With the fallback switch on, each group's fallback call (one of three) also comes from the window.
 
 ## Restart: the aggTrades pipeline from day 0 (Kiran, 10 Dec)
 This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped to QRT. It was written before any of its results. Steps 2–4 are v2 (12 Dec): revised after Kiran's rule-by-rule review, before any v2 result (the "v2" list below says what changed).
@@ -80,9 +80,9 @@ This is Kiran's aggTrades pipeline ("aggTrades Alpha Plan", 4 Nov 2026), mapped 
 - **Freeze:** the SHA-256 of the code and every setting go into CLAUDE.md. Nothing changes after.
 - **Sealed walk-forward:**
   - The embargo and the sealed block (`time` 2016–2485) are opened together and run once.
-  - Decisions keep coming every 21 slots, each made on the 600 slots before it.
+  - Decisions keep coming every 21 slots, each made on the 600 slots before it (a model: on its window; see "The models").
   - Graded on slots 2036–2485.
-- **Test:** the 120 test dates are called by the six books live at the last slot, with their stop states.
+- **Test:** the 120 test dates are called by step 4's pick, fitted once more after the last slot (see "The models"), or by `sign(RET_1)` if nothing was picked.
 
 **The exam**
 - Each row is a +1 or −1 bet on tomorrow's direction; a date's P&L is 2 × (accuracy − 0.5). There are no costs.
@@ -181,10 +181,98 @@ The 10 Dec mapping, checked rule by rule against QRT (the "QRT pipeline v2" page
   - the t-stat: the t-stat of the version's daily excess P&L is at least 2;
   - the placebo: the version's excess Sharpe beats 95 of 100 placebos. A placebo is its own daily excess P&L with the sign flipped at random per 30-slot block, so no edge is left.
 - **Which way is better:** each way is also run on 100 placebos per version and combination, which counts how often it passes a book with no edge. That rate is reported beside the real versions it passes.
+- **After step 3 (Kiran, 12 Dec):** no combination clearly beat `sign(RET_1)`, so the books become yardsticks. Ball at 1.2 (weighted, stops off, fallback on) and the fallback switch alone run in the sealed walk-forward and are reported, but are never picked. The models are the candidates. This replaces step 3's two choices before the freeze (one combination and one way to judge luck).
 
-**Step 4 · The pick (fixed now; v2)**
-- Of the chosen combination's six versions, the pick is the one with the highest sealed-walk-forward Sharpe of excess P&L, among those that pass the chosen luck rule, keep their correlation with always 1 under 0.5, and have an excess Sharpe above 0 (v2: the book must beat `sign(RET_1)`). All six are reported.
-- If none qualifies, the pipeline has found nothing better than `sign(RET_1)`, and the submission is `sign(RET_1)` (Kiran, 12 Dec).
+**The models (Kiran, 12 Dec; written before any model run)**
+
+*The question*
+- **What each model answers:** for each row, will tomorrow go the way of today's move?
+- **Today's direction s:** +1 when `RET_1` is above 0, −1 when it is below 0. A flat or missing `RET_1` counts as up, as in the books.
+- **The label:** 1 where `sign(RET_1)`'s call was right, else 0.
+- **The call:** `sign(RET_1)` where the model's probability of "yes" is 0.5 or more, and the opposite where it is below 0.5.
+- **Why this works:** a model that learns only the average gives `sign(RET_1)`, so every gain or loss comes from the rows it flips.
+- **Turning:** a voting feature x becomes "agrees with today's move": 0.5 + s × (x − 0.5), the coin-flip copies' formula. Conditioners stay as they are.
+
+*Inputs*
+- **S, 4 columns:**
+  - the size of today's move: 23 turned, which equals 0.5 + |23 − 0.5|;
+  - days 2–5: the mean of `RET_2` to `RET_5`, divided by the standard deviation of `RET_1` to `RET_20`, times √4, through the bell curve, then turned (MarcoGaloppo's second input);
+  - the group's move today: feature 1, turned;
+  - s itself.
+- **T, 2 columns, traits from the training window:**
+  - follow-through: 22's pulled correlation itself, not its rank within the group, so the model sees the level. Not turned.
+  - drift: the share of the allocation's window rows with `target > 0`, pulled toward its group's share the same way as 22, (n × own + 600 × group) ÷ (n + 600), then turned.
+  - Fix 1 applies: the window is cut into three equal blocks, and each block's rows use T measured on the other two. Calls after the decision use T measured on the whole window.
+- **F, 42 columns: every other feature, once each:**
+  - at 10 days where it has a lookback; 4 and 13 as z-scores; 3 as 3a and 3b; 27 as three columns, one per other group, in group order;
+  - voting features turned, conditioners as they are;
+  - `GROUP` as four yes/no columns;
+  - 1 and 23 are left out because they're already in S, and 22 because it's in T.
+- **Missing readings:** the trees leave them missing; the linear models use 0.5 (no lean).
+
+*Windows (each one is a separate try)*
+- **600:** the 600 slots before the decision.
+- **All:** every slot before the decision, from slot 0.
+- **Late groups:** a group gets model calls only once it has 600 slots of history before the decision. Until then its rows get `sign(RET_1)`, as in the fallback switch. On dev, that's group 2 from decision 1104, group 4 from 1146 and group 1 from 1608.
+
+*Refits*
+- A decision every 21 slots from slot 600, as for the books: 68 decisions on dev (600–2007) and 22 in the sealed run (2028–2469).
+- At each decision, each try is fitted on its window and calls the slots until the next decision.
+
+*The four models (all unweighted: every row counts once)*
+- **Pooled ridge:** a straight-line fit of the label on S and T, standardized, with one set of numbers for every allocation. Penalty 1,000; the constant isn't penalized.
+- **Hierarchical (Bayesian):** a straight-line fit of the label on S.
+  - **Per allocation:** each allocation gets its own number for four things: the constant (how often its moves continue), s (how that differs after up and down days, i.e. its drift), the size of today's move, and days 2–5.
+  - **Per group:** the group's move gets one number per group.
+  - **The pull:** each allocation's numbers are pulled toward its group's numbers.
+    - An allocation keeps the share spread² ÷ (spread² + noise²) of its own difference from the group.
+    - Noise is the standard error of its own number, fitted on its rows alone.
+    - Spread is how much the group's allocations really differ: the spread of their numbers minus their noise, at least 0, measured in the window.
+    - 22 does the same thing with a fixed 600 rows.
+  - Solved directly; no sampler.
+- **LightGBM:** inputs S, T and F.
+  - Binary objective; 16 leaves, depth 4, at least 3,000 rows per leaf, L2 20, 70% of rows and of columns per tree, learning rate 0.05, 200 rounds.
+  - Seeds 0, 1 and 2, with probabilities averaged.
+- **XGBoost:** the same inputs and trees.
+  - Binary logistic; depth 4, min_child_weight 750 (about 3,000 rows), lambda 20, 70% of rows and of columns per tree, learning rate 0.05, 200 rounds, histogram method.
+  - Seeds 0, 1 and 2, with probabilities averaged.
+- **Where the tree settings come from:** they're close to lucaspaulien's hand-set ones. His validation covered all of train, which includes our sealed dates (diluted).
+- **Tries:** 4 models × 2 windows = 8.
+
+*The floor*
+- Each try also runs at two neighbouring settings:
+  - ridge: penalty 100 and 10,000;
+  - hierarchical: the spread halved and doubled;
+  - LightGBM and XGBoost: 100 and 400 rounds.
+- A try's floor is its lowest excess Sharpe of the three. The written setting is the one that goes on.
+
+*The dev exam (the ticket into the freeze)*
+- **Graded on** slots 600–2015, as in step 3.
+- **Reported for each try and setting:**
+  - accuracy, plus the points and Sharpe of the excess over `sign(RET_1)`;
+  - t;
+  - results by third (slots 600–1071, 1072–1543, 1544–2015) and by group;
+  - the correlation with always 1;
+  - the share of rows flipped, and the share of flips that were right.
+- **A try passes when its floor:**
+  - beats 95% of 1,000 placebos. Each placebo flips the sign of every try's daily excess at random per 30-slot block, using the same flips for every try, and keeps the best floor across all logged tries. This is the sweep's rule: each try raises the bar.
+  - has a t of at least 2.
+- **What counts as a try:** every model run on dev is a logged try. A change of model, input, setting or window after the first run is a new try. Fixing a bug so the code does what is written is not.
+- **The decay check (report only):** the 120 test dates are spread out (none is within 8 days of another), so one fixed model calls dates that likely span years.
+  - Each model fitted at a dev decision also calls every later dev slot.
+  - Its excess over `sign(RET_1)` is reported by the model's age, in half-year bands (0–125 slots, 126–251, and so on), averaged over the models that reach that age.
+
+*The test*
+- After slot 2485, the pick is fitted once more on its window ending at slot 2485, with T from that same window.
+- A test row's S and F come from its own 20 days and the other rows on its `TS`.
+- Its `ALLOCATION` looks up its T. An allocation missing from the window gets its group's values.
+
+**Step 4 · The pick (Kiran, 12 Dec; replaces v2's step 4)**
+- **Candidates:** the tries that passed the dev exam, each at its written setting. They're frozen together with the yardsticks.
+- **The pick:** on the sealed walk-forward, the candidate with the highest Sharpe of excess P&L, among those with an excess Sharpe above 0 and a correlation with always 1 under 0.5.
+- **Reporting:** every candidate and yardstick is reported, with t and the placebo as information. The yardsticks are `sign(RET_1)`, always 1, Ball at 1.2 and the fallback switch alone.
+- **The clean test:** picking the best makes its sealed number a little flattering. The 120 test dates are the clean test, as the firm's year was in aggTrades.
+- **If nothing qualifies:** if no try passed the dev exam, or no candidate qualifies, the submission is `sign(RET_1)`.
 
 ## Features (1–22 confirmed by Kiran 7 Dec; 23–37 added 9 and 10 Dec; 38–39 added 10 Dec)
 - Lookbacks k: 3, 5, 10 and 20 days (presets need at least 5). "Today" is `RET_1`. Group and market values are averages over the rows on the same `TS`.
@@ -299,7 +387,7 @@ Dropped: raw `RET_1` (split into 1 and 15; `sign(RET_1)` stays as a baseline), d
 - Features 4 and 13 join only as their z-score version, one vote per idea (the all-presets gate below).
 
 ## Training weights (decided 3 Dec)
-- **Status (7 Dec): applies only if a model is ever trained. The current plan trains none.**
+- **Status (Kiran, 12 Dec): not used.** The models train unweighted, with every row counted once, and there is no weighted-against-unweighted check.
 - **Why.** The target is a rough first reading. On dev, its sign matches the same day's return as reported two days later 61% of the time when |target| is under 0.02%, 88% around 0.06%, 94% around 0.11%, and 97–98% at every size above about 0.15%. At the same size, quiet and lively allocations differ by at most about 4 points, so size alone sets the weight.
 - **Rule.** Train every model with `w = 1 - np.exp(-np.abs(y) / 0.0004)` (`y` is the target in decimals, so 0.0004 = 0.04%), rescaled to mean 1 within each training set and passed as `sample_weight`. The curve tracks the label's measured quality (2 × match rate − 1): 0.11% gets 0.94, 0.2% gets 0.99. It uses only the row's own target.
 - **0.0004 is fixed.** Fitted on each fold's training rows alone, it came out at 0.043%, 0.041%, 0.038% and 0.038%. Use 0.0004 everywhere, including the final refit; never fit it on the sealed block.
@@ -354,10 +442,13 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
 7. (done 12 Dec) Step 3: the agreement table (X = 90%, `agreement.py`), then the books, the twenty-four combinations on the development walk-forward, and the four ways to judge luck (`books.py`). Reading: `results/books_report.md`.
    - Nothing clearly beats `sign(RET_1)` on dev. The best, Ball at 1.2 (weighted, stops off, fallback on), has an excess Sharpe of +0.46 (t 1.1), losing in the first two thirds of dev. The fallback switch alone, with no books, does as well (+0.53, t 1.3). A loses to `sign(RET_1)` (down to −1.1).
    - False-pass rates on no-edge books: none 49%, the luck test 92% (the copies' books lose to `sign(RET_1)`, so the bar is low), the t-stat 7% (2–8% by book), the placebo 8.5% (about 6% on fresh placebos). Nothing passes the t-stat or the placebo.
-8. Kiran chooses one combination and one luck rule from step 3's results. Freeze.
-9. The sealed walk-forward, run once, for the chosen combination's six versions; step 4 picks a version.
-10. Call the test rows with the last six books, and write the submission file (`ROW_ID,prediction`, 31,870 rows, same order as X_test). Kiran submits and selects it by hand.
-11. The write-up (method only).
+8. (12 Dec) No freeze after step 3. Kiran's choices: the models go beside the books (rules 1, 3, 4 and 6; "The models"), and the books become yardsticks.
+9. The models in code: S, T, the four models, the dev walk-forward, the dev exam and the decay check, with checks on made-up data.
+10. The dev run: 8 tries, each at three settings, all logged.
+11. Freeze: the tries that passed, the yardsticks, and the SHA-256 of the code and every setting go into CLAUDE.md.
+12. The sealed walk-forward, run once, for the candidates and the yardsticks; step 4 picks.
+13. Call the test rows with the pick and write the submission file (`ROW_ID,prediction`, 31,870 rows, in X_test's order). Kiran submits it and selects it by hand.
+14. The write-up (method only, crediting the two repos).
 
 The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fix`), and both of its runs picked V1. Its steps were:
 1. The scoring script and the baselines.
@@ -365,4 +456,4 @@ The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fi
 3. The walk-forward, and its rerun with the fixes.
 
 ## Machine
-Home PC: Ryzen 9 7900 (12 cores), 32 GB RAM. Laptop: Ryzen 7, 16 GB RAM. Both Windows. Python with pandas, numpy and scipy; lightgbm only for QRT's example baseline. Run the null tests in parallel with one worker per physical core (Task Manager → Performance → CPU → Cores). Long runs can go overnight, plugged in, with sleep turned off.
+Home PC: Ryzen 9 7900 (12 cores), 32 GB RAM. Laptop: Ryzen 7, 16 GB RAM. Both Windows. Python with pandas, numpy and scipy; lightgbm 4.7.0, xgboost 3.4.1 and scikit-learn 1.9.1 for the models (12 Dec). Run the null tests in parallel with one worker per physical core (Task Manager → Performance → CPU → Cores). Long runs can go overnight, plugged in, with sleep turned off.

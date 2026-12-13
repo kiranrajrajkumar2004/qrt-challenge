@@ -8,6 +8,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 
 ## Submissions
 - Two submissions per 24 hours. The platform counts the best public score unless another submission is selected, so select the final pick by hand (Submissions tab, "Select").
+- The test is split into a public part and a private part, and the private part decides the final ranking (site FAQ). The public part is exactly half the rows, 15,935. This was inferred on 13 Dec from three public scores: 15,935 and 31,870 are the only row counts that make each one a whole number of right rows. A split that exact is most likely by rows, so the private half has the same 120 dates.
 - Private leaderboard revealed 15 Dec 2026 at 23:59 GMT (about 08:00 on 16 Dec in Kuala Lumpur).
 
 ## Files in this folder
@@ -17,8 +18,9 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `y_train_Ppwhaz8.csv` | `ROW_ID,target` (next-day return), same row order as X_train |
 | `X_test_1zTtEnD.csv` | 31,870 rows, same columns as X_train |
 | `sample_submission_SpGVFuH.csv` | `ROW_ID,prediction` with values 0 or 1. Submissions use this header |
-| `submission_sealed.csv` | The submission (plan item 13, 13 Dec): ridge_600's calls on the 31,870 test rows, from the sealed run. After submitting it, select it by hand |
+| `submission_sealed.csv` | The submission (plan item 13, 13 Dec): ridge_600's calls on the 31,870 test rows, from the sealed run. Public score 0.5062 (13 Dec). Select it by hand |
 | `submission_all_ones.csv` | Every row 1: the public board's base rate. Submit once as a yardstick; never select it. All 1s public score: 0.5033 (7 Dec) |
+| `submission_sign_ret1.csv` | `sign(RET_1)`'s calls on the 31,870 test rows (`models.direction`: a flat or missing `RET_1` counts as up; the test has none). Submit once as a yardstick; never select it. Public score 0.5064 (13 Dec) |
 | `benchmark_submission.ipynb` | QRT's LightGBM benchmark. It reads `X_train.csv` etc. (edit the paths) and writes `ROW_ID,target` (the wrong header for a submission). It scores 52.22% in its own date-mixed cross-validation and 0.5079 on the public board |
 | `qrt_date_order.csv` | Rebuilt time order of the training dates, and the split (below) |
 | `qrt_order_split.py` | Rebuilds `qrt_date_order.csv` from X_train without reading targets: `python qrt_order_split.py . qrt_date_order.csv` |
@@ -478,8 +480,12 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
    - All four report-only tries survive: ens_600 +0.50 points (excess Sharpe +1.58, t 2.12), hier_600 +0.50 (+1.31), hier_all +0.37 (+1.36) and ridge_all +0.26 (+0.89).
    - The yardsticks: Ball at 1.2 −0.20 points (dev +0.17), the fallback switch alone +0.05, always 1 −1.44.
    - Kiran kept ridge_600 after the run (13 Dec). ens_600's lead is noise: its extra daily P&L over ridge_600 has t +1.03 on the sealed block (+1.00 on dev), and the two lines' daily P&L correlate 0.94. Switching after the run would have been picking on the sealed block.
-13. (file written 13 Dec) Call the test rows with the pick and write the submission file (`ROW_ID,prediction`, 31,870 rows, in X_test's order). Kiran submits it and selects it by hand.
+13. (submitted 13 Dec) Call the test rows with the pick and write the submission file (`ROW_ID,prediction`, 31,870 rows, in X_test's order). Kiran submits it and selects it by hand.
    - `submission_sealed.csv`: ridge_600 fitted once more on slots 1886–2485, then its calls. It changes 25.6% of `sign(RET_1)`'s calls (25.8% on the sealed block), with 56.0% up calls. SHA-256 187ca9a4a8059ab6f5936e40d0ca2ded98a61883b951b238ccc47340b94347c6.
+   - Public scores (13 Dec, on 15,935 rows): ridge_600 0.5062 (8,066 right), `sign(RET_1)` 0.5064 (8,070; `submission_sign_ret1.csv`, a yardstick), all 1s 0.5033 (8,020) and QRT's LightGBM 0.5079.
+     - These dates were bad for "tomorrow repeats today": `sign(RET_1)` leads always 1 by only 0.31 points (sealed: 1.44).
+     - ridge_600 is level with `sign(RET_1)`, 4 rows behind. The two files differ on about 4,000 of these rows. In the dev and sealed walk-forwards, ridge_600 fell behind `sign(RET_1)` in 10–22% of 120-date samples.
+     - The pick stays (rule 3), and Kiran selects it by hand.
 14. The write-up (method only, crediting the two repos).
 
 The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fix`), and both of its runs picked V1. Its steps were:

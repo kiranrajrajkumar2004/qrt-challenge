@@ -17,6 +17,11 @@ The run, as CLAUDE.md writes it:
    each sealed decision d = 2028, 2049, ..., 2469 (22), it is fitted on its window (slots d - 600 .. d - 1) with T
    from the window (fix 1), as models.run_decision fits it, and calls the slots d .. d + 20 (to 2485). The code
    takes any list of candidates (the checks use four); the run has this one.
+   Report only (Kiran, 13 Dec, before the sealed run), REPORTED: the other tries that passed a dev exam, ridge_all,
+   hier_600, hier_all (the 12 Dec exam) and ens_600 (the bar over all 14 logged tries), at their written settings,
+   refitted the same way. ens_600's P is the mean of ridge_600's and hier_600's (BLENDS). They are never picked and
+   do not call the test rows. One "survives" if it passes the pick's test: excess Sharpe above 0 and correlation with
+   always 1 under 0.5.
 3. The yardsticks (never picked): sign(RET_1); always 1; Ball at 1.2 (B, uncapped, floor 1.2, weighted, stops off,
    fallback on); the fallback switch alone. For Ball: step 2's grid for the real series (grid.py) at each decision
    from 1923 to 2469 (1923 is the first whose 126-slot book is still live at slot 2036), step 3's books (books.py)
@@ -36,7 +41,8 @@ Checks (reported; the dry run stops on a failed one; none of them changes a call
 - the grid at the dev decisions 1923-2007, recomputed here, equals results/grid_series.csv;
 - the books' members at those decisions equal results/books_members.csv (their stops are not compared: the holds now
   run past slot 2015);
-- the pick, fitted here at decision 2007, calls slots 2007-2015 as the dev run did (cache/models/probs.npz).
+- each model line, fitted here at decision 2007, calls slots 2007-2015 as the dev runs did (cache/models/probs.npz;
+  ens_600: cache/models_extra/probs_extra.npz).
 
 Choices CLAUDE.md leaves open (DEFAULT):
 - The gate: CLAUDE.md's freeze table is the lines "<sha256>  <file>" under the heading "## Freeze". It must list every
@@ -61,8 +67,12 @@ Choices CLAUDE.md leaves open (DEFAULT):
   candidates' bar: per placebo, the highest excess Sharpe over the candidates under the same flips; the bar is the
   950th lowest, and a candidate's count is of the placebos whose best it is above. With one candidate, that is its
   own count, and the report leaves the bar out.
-- Dev numbers beside the sealed ones (slots 600-2015): the candidates' written settings from results/models_exam.csv,
-  the yardsticks from results/books_daily.csv.
+- Dev numbers beside the sealed ones (the report's dev-against-sealed table; slots 600-2015, 1,441 dates): the model
+  lines' written settings from results/models_exam.csv (ens_600: results/models_extra_exam.csv); the yardsticks from
+  their daily P&L in results/books_daily.csv, each date's accuracy weighted by its rows (its allocations in
+  qrt_date_order.csv), which gives sign(RET_1)'s accuracy in the exams (it stops if not). Which dev exam each model
+  line passed comes from results/models_extra_verdict.csv (both exams; the run stops if the pick did not pass the
+  12 Dec exam or a report-only line passed neither).
 - The stand-in (dry run only): dev slots 1546-2015 (475 dates, 124,018 rows) moved by 470 slots, with TS labels
   prefixed "STANDIN_" and ROW_IDs raised by 10,000,000.
 """
@@ -94,10 +104,14 @@ REPORT = "sealed_report.md"
 SUBMISSION = "submission_sealed.csv"
 DRY_SUBMISSION = "submission_dry_run_not_for_submitting.csv"
 PROBS_DEV = os.path.join(md.CACHE, "probs.npz")
+PROBS_EXTRA = os.path.join(md.CACHE_EXTRA, "probs_extra.npz")
 
 CANDIDATES = ("ridge_600",)                       # the pick, locked in (Kiran, 13 Dec; CLAUDE.md step 4)
+REPORTED = ("ridge_all", "hier_600", "hier_all", "ens_600")   # information only (Kiran, 13 Dec): never picked
+BLENDS = {"ens_600": ("ridge_600", "hier_600")}   # a blend's P: the mean of its two parts' (written settings)
 YARDSTICKS = ("sign(RET_1)", "always 1", "Ball at 1.2", "fallback switch alone")
-LINES = CANDIDATES + YARDSTICKS
+MODEL_LINES = CANDIDATES + REPORTED
+LINES = MODEL_LINES + YARDSTICKS
 BALL = ("Ball", 1.2, "weighted", False)           # version, floor, voting, stops; the fallback switch is on
 DEV_FIRST = 600                                    # the first decision of the walk-forward
 FIRST = 2028                                       # the first sealed decision; then every 21 slots to 2469
@@ -116,7 +130,8 @@ CODE = ("sealed.py", "models.py", "grid.py", "books.py", "agreement.py", "featur
         "screen_pairs.py")
 INPUTS = ("qrt_date_order.csv", "results/screen_singles.csv", "results/screen_pairs_written.csv",
           "results/screen_pairs_sweep.csv", "results/grid_series.csv", "results/books_members.csv",
-          "results/books_daily.csv", "results/models_exam.csv")
+          "results/books_daily.csv", "results/models_exam.csv", "results/models_extra_exam.csv",
+          "results/models_extra_verdict.csv")
 DATA = ("X_train_9xQjqvZ.csv", "y_train_Ppwhaz8.csv", "X_test_1zTtEnD.csv")
 FROZEN = CODE + INPUTS + DATA
 FREEZE_HEADING = "## Freeze"
@@ -186,6 +201,13 @@ def passed_dev_exam(path=os.path.join(OUT, "models_exam.csv")):
     """The tries that passed the dev exam, in models.TRIES order."""
     v = pd.read_csv(path).groupby("try")["passes"].first()
     return tuple(t for t in md.TRIES if t in v.index and bool(v[t]))
+
+
+def dev_passes(path=os.path.join(OUT, "models_extra_verdict.csv")):
+    """Per logged try: (passed the 12 Dec dev exam, passed the bar over all 14 logged tries), from the 13 Dec
+    verdict file, which has both."""
+    v = pd.read_csv(path).set_index("try")
+    return {t: (v.loc[t, "passed_12dec"] in (True, "True"), bool(v.loc[t, "passes"])) for t in v.index}
 
 
 # ---------------------------------------------------------------- the rows
@@ -292,21 +314,36 @@ def live_rows(data, d, cfg):
     return np.arange(cs, ce)[groups_ok(data, d, cfg)[np.asarray(data.group[cs:ce])]]
 
 
-def model_walk(data, cfg, tries=CANDIDATES):
-    """Each try's P(yes) on data's rows from its fits at cfg's decisions (NaN where it makes no call), and what each
-    fit learned."""
-    P = {tr: np.full(len(data.slot), np.nan) for tr in tries}
+def walk_tries(tries):
+    """The tries a walk fits: each try that is not a blend, and each blend's two parts, once each, in order."""
+    out = []
+    for tr in tries:
+        for t in BLENDS.get(tr, (tr,)):
+            if t not in out:
+                out.append(t)
+    return tuple(out)
+
+
+def model_walk(data, cfg, tries=MODEL_LINES):
+    """Each try's P(yes) on data's rows from its fits at cfg's decisions (NaN where it makes no call; a blend: the mean
+    of its parts'), and what each fit learned."""
+    fitted = walk_tries(tries)
+    P = {tr: np.full(len(data.slot), np.nan) for tr in fitted}
     info = []
     for d in cfg.decisions():
         rows = live_rows(data, d, cfg)
-        for tr in tries:
+        for tr in fitted:
             model, window = tr.split("_")
             f = Fit(data, d, window, model, cfg)
             if len(rows):
                 P[tr][rows] = f.predict(data.S[rows], data.alloc[rows], data.group[rows], data.s[rows])
             info.append({"decision": d, "try": tr, "window_lo": f.lo, "train_rows": f.n_train,
                          "called_rows": len(rows), **f.numbers()})
-    return P, pd.DataFrame(info)
+    for tr in tries:
+        if tr in BLENDS:
+            a, b = BLENDS[tr]
+            P[tr] = (P[a] + P[b]) / 2.0
+    return {tr: P[tr] for tr in tries}, pd.DataFrame(info)
 
 
 def test_calls(data, names, X_test, pick, cfg):
@@ -468,6 +505,16 @@ def placebo_info(E, slot, candidates=CANDIDATES, n=N_PLACEBOS, seed=PLACEBO_SEED
     return beaten, float(np.sort(best)[BEAT - 1]), {c: int(np.sum(real[c] > best)) for c in present}
 
 
+def role_of(line):
+    return "candidate" if line in CANDIDATES else "report only" if line in REPORTED else "yardstick"
+
+
+def numbers_pass(numbers):
+    """Per line: the pick's test, excess Sharpe above 0 and correlation with always 1 under 0.5 (a model line that
+    passes it "survives")."""
+    return {k: bool(r["sharpe_excess"] > 0 and r["corr_always1"] < CORR_MAX) for k, r in numbers.items()}
+
+
 def pick_of(numbers, candidates=CANDIDATES):
     """Step 4: the candidate with the highest excess Sharpe among those with an excess Sharpe above 0 and a
     correlation with always 1 under 0.5 (ties: the earlier); None if none qualifies. Locked in, the candidates are
@@ -531,38 +578,78 @@ def check_members(members, decisions, path=os.path.join(OUT, "books_members.csv"
                       MEMBER_COLUMNS)
 
 
-def check_probs(data, cfg, d=CHECK_DECISION, path=PROBS_DEV, tries=CANDIDATES):
-    """Each try fitted here at decision d against the dev run's P(yes) at its written setting, on the rows both have.
-    Returns {try: (rows compared, largest difference)}, or None without the dev run's file."""
-    if not os.path.exists(path):
+def check_probs(data, cfg, d=CHECK_DECISION, paths=(PROBS_DEV, PROBS_EXTRA), tries=MODEL_LINES):
+    """Each try fitted here at decision d (a blend: the mean of its parts') against the dev runs' P(yes) at its written
+    setting (the first of paths that has it), on the rows both have. Returns {try: (rows compared, largest
+    difference)}, (0, NaN) for a try no file has, or None without any file."""
+    dev = {}
+    for path in paths:
+        if os.path.exists(path):
+            with np.load(path) as z:
+                for tr in tries:
+                    if tr in z.files and tr not in dev:
+                        dev[tr] = (z["row_id"], z[tr][md.WRITTEN])
+    if not dev:
         return None
-    z = np.load(path)
     rows = live_rows(data, d, cfg)
-    at = pd.Index(z["row_id"]).get_indexer(np.asarray(data.row_id)[rows])
+    fits = {}
+
+    def p_of(tr):
+        if tr in BLENDS:
+            a, b = BLENDS[tr]
+            return (p_of(a) + p_of(b)) / 2.0
+        if tr not in fits:
+            model, window = tr.split("_")
+            fits[tr] = Fit(data, d, window, model, cfg).predict(data.S[rows], data.alloc[rows], data.group[rows],
+                                                                data.s[rows])
+        return fits[tr]
+
     out = {}
     for tr in tries:
-        dev_p = z[tr][md.WRITTEN]
-        model, window = tr.split("_")
-        p = Fit(data, d, window, model, cfg).predict(data.S[rows], data.alloc[rows], data.group[rows], data.s[rows])
+        if tr not in dev:
+            out[tr] = (0, np.nan)
+            continue
+        row_id, dev_p = dev[tr]
+        at = pd.Index(row_id).get_indexer(np.asarray(data.row_id)[rows])
+        p = p_of(tr)
         m = at >= 0
         m[m] = np.isfinite(dev_p[at[m]])
         out[tr] = (int(m.sum()), float(np.max(np.abs(p[m] - dev_p[at[m]]))) if m.any() else np.nan)
     return out
 
 
-def dev_numbers(folder=OUT):
-    """Each line's excess Sharpe on the development walk-forward (slots 600-2015)."""
-    ex = pd.read_csv(os.path.join(folder, "models_exam.csv"))
-    w = ex[ex["setting_index"] == md.WRITTEN].set_index("try")["sharpe_excess"]
-    out = {c: float(w[c]) for c in CANDIDATES if c in w.index}
-    b = pd.read_csv(os.path.join(folder, "books_daily.csv"),
-                    usecols=["sign_ret1", "always_1", "fallback_switch_alone", "Ball_12_weighted_s0_f1"])
-    base = b["sign_ret1"].to_numpy()
-    out["sign(RET_1)"] = 0.0
-    for name, col in (("always 1", "always_1"), ("Ball at 1.2", "Ball_12_weighted_s0_f1"),
-                      ("fallback switch alone", "fallback_switch_alone")):
-        out[name] = md.sharpe_t(b[col].to_numpy() - base)[0]
+BOOK_COLUMNS = {"sign(RET_1)": "sign_ret1", "always 1": "always_1", "Ball at 1.2": "Ball_12_weighted_s0_f1",
+                "fallback switch alone": "fallback_switch_alone"}
+
+
+def dev_stats(folder=OUT, order_path=os.path.join(HERE, "qrt_date_order.csv")):
+    """Each line's accuracy, points, excess Sharpe and t on the development walk-forward (slots 600-2015), for the
+    report's dev-against-sealed table. The model lines: their written setting (results/models_exam.csv,
+    results/models_extra_exam.csv). The yardsticks: from their daily P&L (results/books_daily.csv), each date's
+    accuracy, (P&L + 1) / 2, weighted by its rows (its allocations, qrt_date_order.csv). sign(RET_1)'s accuracy found
+    that way must match the exams' (each try's accuracy minus its points), or it stops."""
+    ex = pd.concat([pd.read_csv(os.path.join(folder, f)) for f in ("models_exam.csv", "models_extra_exam.csv")])
+    w = ex[ex["setting_index"] == md.WRITTEN].drop_duplicates("try").set_index("try")
+    out = {c: {k: float(w.loc[c, k]) for k in ("acc", "points", "sharpe_excess", "t_excess")}
+           for c in MODEL_LINES if c in w.index}
+    b = pd.read_csv(os.path.join(folder, "books_daily.csv"), usecols=["TS", "time"] + list(BOOK_COLUMNS.values()))
+    b = b.merge(pd.read_csv(order_path, usecols=["TS", "time", "allocations"]), on=["TS", "time"], how="left",
+                validate="one_to_one")
+    n = b["allocations"].to_numpy(dtype=float)
+    base = b["sign_ret1"].to_numpy(dtype=float)
+    acc = {k: float(np.sum(n * (b[c].to_numpy(dtype=float) + 1) / 2) / np.sum(n)) for k, c in BOOK_COLUMNS.items()}
+    if not np.allclose(w["acc"] - w["points"] / 100, acc["sign(RET_1)"], rtol=0, atol=1e-6):
+        raise ValueError("sign(RET_1)'s dev accuracy differs between the exams and the books")
+    for k, c in BOOK_COLUMNS.items():
+        sh, t = (0.0, 0.0) if k == "sign(RET_1)" else md.sharpe_t(b[c].to_numpy(dtype=float) - base)
+        out[k] = dict(acc=acc[k], points=(acc[k] - acc["sign(RET_1)"]) * 100, sharpe_excess=float(sh),
+                      t_excess=float(t))
     return out
+
+
+def dev_dates(folder=OUT):
+    """The development walk-forward's graded dates (slots 600-2015)."""
+    return len(pd.read_csv(os.path.join(folder, "books_daily.csv"), usecols=["time"]))
 
 
 # ---------------------------------------------------------------- the run
@@ -606,7 +693,7 @@ def run(rows, X_test, out, submission, cfg=None, dry=False, checks=True, hashes=
     note(f"inputs ready: {len(X):,} rows, {len(names)} book columns")
 
     P, fits = model_walk(data, cfg)
-    note(f"candidates: {len(cfg.decisions())} decisions x {len(CANDIDATES)} fits")
+    note(f"models: {len(cfg.decisions())} decisions x {len(walk_tries(MODEL_LINES))} fits")
 
     decisions = book_decisions(cfg)
     fr = grid.Frame(date, group, rows.y, date_slot, decisions=decisions, window=grid.WINDOW)
@@ -626,7 +713,7 @@ def run(rows, X_test, out, submission, cfg=None, dry=False, checks=True, hashes=
     if not np.array_equal(base, md.direction(r1)):
         raise ValueError("sign(RET_1) differs between books.py and models.py")
     calls = {}
-    for tr in CANDIDATES:
+    for tr in MODEL_LINES:
         c = np.empty(len(X))
         c[order] = md.model_calls(P[tr], np.asarray(data.s))
         calls[tr] = c
@@ -649,15 +736,21 @@ def run(rows, X_test, out, submission, cfg=None, dry=False, checks=True, hashes=
         found["members"] = check_members(members, dev_decisions)
         found["probs"] = check_probs(data, cfg)
         found["dev_decisions"] = dev_decisions
-    dev = dev_numbers() if checks else {}
+    dev = dev_stats() if checks else {}
+    dev_pass = dev_passes() if checks else {}
+    n_dev = dev_dates() if checks else None
 
     os.makedirs(out, exist_ok=True)
-    table = pd.DataFrame([{"line": k, "role": "candidate" if k in CANDIDATES else "yardstick", **numbers[k],
+    passes = numbers_pass(numbers)
+    table = pd.DataFrame([{"line": k, "role": role_of(k), **numbers[k],
                            "placebos_beaten": beaten[k], "beats_best_of_candidates": cand_beaten.get(k, np.nan),
                            "candidates_bar": bar if k in CANDIDATES else np.nan,
-                           "qualifies": bool(k in CANDIDATES and numbers[k]["sharpe_excess"] > 0
-                                             and numbers[k]["corr_always1"] < CORR_MAX),
-                           "picked": k == pick, "dev_sharpe_excess": dev.get(k, np.nan)} for k in LINES])
+                           "qualifies": bool(k in CANDIDATES and passes[k]),
+                           "survives": passes[k] if k in MODEL_LINES else None,
+                           "picked": k == pick, "dev_acc": dev.get(k, {}).get("acc", np.nan),
+                           "dev_points": dev.get(k, {}).get("points", np.nan),
+                           "dev_sharpe_excess": dev.get(k, {}).get("sharpe_excess", np.nan),
+                           "dev_t_excess": dev.get(k, {}).get("t_excess", np.nan)} for k in LINES])
     table.to_csv(os.path.join(out, "sealed_lines.csv"), index=False)
     dd = pd.DataFrame({"TS": rows.dates["TS"].to_numpy()[gr.dates], "time": gr.slot, "rows": gr.cnt})
     dd = pd.concat([dd, pd.DataFrame(daily)], axis=1)
@@ -677,7 +770,8 @@ def run(rows, X_test, out, submission, cfg=None, dry=False, checks=True, hashes=
                           for g in md.GROUPS if np.any(g_t == g)})
     secs = clock.time() - t0
     with open(os.path.join(out, REPORT), "w", encoding="utf-8", newline="\n") as f:
-        f.write(report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs, dry, hashes))
+        f.write(report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs, dry, hashes, dev_pass,
+                       n_dev))
     note(f"wrote {os.path.join(out, REPORT)}")
     failed = [k for k in ("grid", "members") if k in found and not found[k][0]]
     if found.get("probs"):
@@ -706,7 +800,56 @@ def check_line(name, res):
     return f"- {name}: {n:,} lines, " + ("all equal." if ok else "differences in " + ", ".join(bad) + ".")
 
 
-def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs, dry, hashes):
+EXAMS = {(True, True): "both", (True, False): "12 Dec only", (False, True): "14-try bar only", (False, False): "none"}
+
+
+def pair(a, b, pct=False):
+    """'dev / sealed' for a table cell: percentages for accuracies, signed numbers otherwise; '-' where missing."""
+    f = (lambda x: "-" if x is None or not np.isfinite(x) else f"{x:.2%}") if pct else fmt
+    return f"{f(a)} / {f(b)}"
+
+
+def dev_against_sealed(table, dates, dev_pass=None, dry=False, n_dev=None):
+    """The report's stats table: each line on the development walk-forward against the sealed one, side by side, with
+    whether each model line survives (the pick's test) and which dev exams it passed."""
+    here = "stand-in" if dry else "sealed"
+
+    def need(n):
+        return 2 * np.sqrt(252 / n)
+
+    L = ["", f"## Dev against {here}: does each pass survive?", "",
+         f"Each line on the development walk-forward (slots 600-2015) and here, side by side (dev / {here}). The model "
+         "lines are at their written settings, refitted the same way in both. A model line survives if it passes the "
+         "pick's test here: excess Sharpe above 0 and correlation with always 1 under 0.5. Only the pick calls the test "
+         "rows.", "",
+         f"| line | dev exams passed | accuracy, dev / {here} | points, dev / {here} | excess Sharpe, dev / {here} | "
+         f"t, dev / {here} | placebos beaten, {here} | corr. with always 1, {here} | survives |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in table.to_dict("records"):
+        model = r["role"] != "yardstick"
+        mark = " (pick)" if r["picked"] else " (report only)" if r["role"] == "report only" else ""
+        dv = (dev_pass or {}).get(r["line"])
+        exams = EXAMS[dv] if model and dv is not None else "-"
+        surv = ("**yes**" if r["survives"] else "no") if model else "-"
+        L.append(f"| {r['line']}{mark} | {exams} | {pair(r['dev_acc'], r['acc'], pct=True)} | "
+                 f"{pair(r['dev_points'], r['points'])} | {pair(r['dev_sharpe_excess'], r['sharpe_excess'])} | "
+                 f"{pair(r['dev_t_excess'], r['t_excess'])} | {r['placebos_beaten']:,} of {N_PLACEBOS:,} | "
+                 f"{fmt(r['corr_always1'], sign=False)} | {surv} |")
+    rep = table[table["role"] != "yardstick"]
+    alive = [r["line"] for r in rep.to_dict("records") if r["survives"]]
+    L += ["", f"- Survive: {len(alive)} of {len(rep)} model lines" + (f" ({', '.join(alive)})." if alive else "."),
+          "- Dev exams passed: the 12 Dec exam (8 logged tries) and the bar over all 14 logged tries (13 Dec). "
+          "\"12 Dec only\" failed the 14-try bar; \"14-try bar only\" first ran on 13 Dec.",
+          f"- Over {dates:,} graded dates, a t of 2 needs an excess Sharpe of about {fmt(need(dates), sign=False)} "
+          "(2 x sqrt(252 / dates))"
+          + (f"; over dev's {n_dev:,} it took about {fmt(need(n_dev), sign=False)}" if n_dev else "")
+          + (". Here the stand-in is dev slots the fits trained on, so its column means nothing." if dry else
+             ". The dev numbers were seen before the freeze; the sealed ones are the test.")]
+    return L
+
+
+def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs, dry, hashes, dev_pass=None,
+           n_dev=None):
     first, last = cfg.decisions()[0], cfg.decisions()[-1]
     if dry:
         title = "# Dry run of the sealed walk-forward (a stand-in, not the sealed block)"
@@ -726,25 +869,31 @@ def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs
          f"- The pick, locked in before the freeze (step 4): {', '.join(CANDIDATES)} at its written setting "
          f"(penalty 1,000), refitted at the {len(cfg.decisions())} sealed decisions ({first}, "
          f"{first + cfg.step}, ..., {last}), each fit calling the {cfg.step} slots after it.",
+         f"- Report only, never picked and with no test calls (Kiran, 13 Dec): {', '.join(REPORTED)}, the other "
+         "tries that passed a dev exam, refitted the same way at their written settings (ens_600: the mean of "
+         "ridge_600's and hier_600's P). One survives if it passes the pick's test: excess Sharpe above 0 and "
+         "correlation with always 1 under 0.5.",
          f"- Yardsticks, never picked: `sign(RET_1)`, always 1, Ball at 1.2 (weighted, stops off, fallback on: books "
          f"from the {len(decisions)} decisions {decisions[0]}-{decisions[-1]}) and the fallback switch alone.",
          "- Excess: the daily P&L minus `sign(RET_1)`'s. Excess Sharpe: its mean / sd x sqrt(252); t: mean / sd x "
          "sqrt(dates). Points: the accuracy minus `sign(RET_1)`'s, x 100.",
          f"- {', '.join(CANDIDATES)} calls the test rows if its excess Sharpe here is above 0 and its correlation "
          "with always 1 is under 0.5. Otherwise the submission is `sign(RET_1)`.", "",
-         "## The pick and the yardsticks", "",
+         "## The pick, the report-only tries and the yardsticks", "",
          "| line | accuracy | points | excess Sharpe | t | Sharpe | corr. with always 1 | excess Sharpe by half | "
-         "points by group (1/2/3/4) | up calls | flipped | flips right | placebos beaten | dev excess Sharpe |",
+         "points by group (1/2/3/4) | up calls | flipped | flips right | placebos beaten | survives |",
          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in table.to_dict("records"):
-        L.append(f"| {r['line']}{' (pick)' if r['picked'] else ''} | {r['acc']:.2%} | {fmt(r['points'])} | "
+        mark = " (pick)" if r["picked"] else " (report only)" if r["role"] == "report only" else ""
+        surv = "-" if r["role"] == "yardstick" else ("yes" if r["survives"] else "no")
+        L.append(f"| {r['line']}{mark} | {r['acc']:.2%} | {fmt(r['points'])} | "
                  f"{fmt(r['sharpe_excess'])} | {fmt(r['t_excess'])} | {fmt(r['sharpe'], sign=False)} | "
                  f"{fmt(r['corr_always1'], sign=False)} | "
                  + " / ".join(fmt(r[f"sharpe_excess_half{i}"]) for i in (1, 2)) + " | "
                  + " / ".join(fmt(r[f"points_g{g}"]) for g in md.GROUPS)
                  + f" | {r['up']:.1%} | {r['flipped']:.1%} | "
                  + (f"{r['flips_right']:.1%}" if np.isfinite(r["flips_right"]) else "-")
-                 + f" | {r['placebos_beaten']:,} of {N_PLACEBOS:,} | {fmt(r['dev_sharpe_excess'])} |")
+                 + f" | {r['placebos_beaten']:,} of {N_PLACEBOS:,} | {surv} |")
     cand = table[table["role"] == "candidate"]
     L += ["", f"Halves: slots {HALVES[0][0]}-{HALVES[0][1]} and {HALVES[1][0]}-{HALVES[1][1]}. Placebos beaten "
           f"(information only): of {N_PLACEBOS:,} sign flips of the line's own daily excess per 30-slot block."
@@ -761,6 +910,7 @@ def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs
                  f"{fmt(r['points'])} points over `sign(RET_1)`.")
     else:
         L.append(f"- **{', '.join(CANDIDATES)} does not qualify: the submission is `sign(RET_1)`** (step 4).")
+    L += dev_against_sealed(table, len(gr.dates), dev_pass, dry, n_dev)
     L += ["", "## The test", ""]
     f = test["fit"]
     if f is not None:
@@ -782,9 +932,10 @@ def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs
                             found["members"]))
         pr = found["probs"]
         if pr is None:
-            L.append("- the pick at decision 2007: no dev run file (cache/models/probs.npz) to compare with.")
+            L.append("- the model lines at decision 2007: no dev run file (cache/models/probs.npz, "
+                     "cache/models_extra/probs_extra.npz) to compare with.")
         else:
-            L.append(f"- the pick fitted here at decision {CHECK_DECISION} against the dev run: "
+            L.append(f"- the model lines fitted here at decision {CHECK_DECISION} against the dev runs: "
                      + ", ".join(f"{tr} {n:,} rows, largest difference {dm:.1e}" for tr, (n, dm) in pr.items()) + ".")
     ch = {g: np.bincount(choice[:, g - 1], minlength=3) for g in md.GROUPS}
     L += ["", "## Notes", "",
@@ -797,7 +948,7 @@ def report(table, pick, bar, test, found, gr, cfg, decisions, choice, fits, secs
                      + ", ".join(f"{n} {r[f'coef_{n}'].median():+.4f}" for n in md.S_NAMES + md.T_NAMES) + ".")
     L += ["", f"Run time: {secs / 60:.1f} min (numpy {np.__version__}, pandas {pd.__version__}). Files: "
           "sealed_lines.csv (each line's numbers), sealed_daily.csv (the graded dates' daily P&L), "
-          "sealed_grid_series.csv and sealed_members.csv (the books), sealed_fits.csv (the pick's fits), "
+          "sealed_grid_series.csv and sealed_members.csv (the books), sealed_fits.csv (each model fit), "
           "sealed_test_calls.csv (each test row's call)."]
     return "\n".join(L) + "\n"
 
@@ -817,6 +968,9 @@ def sealed_run():
     passed = passed_dev_exam()
     if not set(CANDIDATES) <= set(passed):
         raise SystemExit(f"the locked-in pick {CANDIDATES} is not among the 12 Dec dev exam's passes {passed}")
+    dp = dev_passes()
+    if not all(any(dp.get(t, (False, False))) for t in REPORTED):
+        raise SystemExit(f"a report-only line passed no dev exam: {[t for t in REPORTED if not any(dp.get(t, ()))]}")
     rows = load_all()
     X_test = pd.read_csv(os.path.join(HERE, DATA[2]))
     run(rows, X_test, OUT, os.path.join(HERE, SUBMISSION), hashes=hashes)

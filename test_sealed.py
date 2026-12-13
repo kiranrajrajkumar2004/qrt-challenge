@@ -1,4 +1,5 @@
 """Checks for sealed.py on made-up data with known answers. Nothing here reads X_train. Run: python test_sealed.py"""
+import gc
 import os
 import tempfile
 from dataclasses import replace
@@ -73,6 +74,12 @@ FOUR = ("ridge_600", "ridge_all", "hier_600", "hier_all")     # the 12 Dec passe
 def test_the_locked_pick_passed_its_dev_exam_and_the_calendar():
     assert se.CANDIDATES == ("ridge_600",)                                     # locked in (Kiran, 13 Dec)
     assert set(se.CANDIDATES) <= set(se.passed_dev_exam())                    # its 12 Dec exam
+    assert se.REPORTED == ("ridge_all", "hier_600", "hier_all", "ens_600")    # report only (Kiran, 13 Dec)
+    assert not set(se.REPORTED) & set(se.CANDIDATES) and se.LINES[:5] == se.CANDIDATES + se.REPORTED
+    dp = se.dev_passes()                                                      # every model line passed a dev exam
+    assert dp["ridge_600"] == (True, True) and dp["hier_600"] == (True, False) and dp["ens_600"] == (False, True)
+    assert all(any(dp[t]) for t in se.MODEL_LINES)
+    assert se.walk_tries(se.MODEL_LINES) == ("ridge_600", "ridge_all", "hier_600", "hier_all")
     cfg = md.Config(first=se.FIRST, last_slot=se.LAST_SLOT)
     assert cfg.decisions() == tuple(range(2028, 2470, 21)) and len(cfg.decisions()) == 22
     dec = se.book_decisions(cfg)
@@ -148,17 +155,70 @@ def test_fits_match_models_run_decision():
     n = 0
     for d in cfg.decisions():
         for window in md.WINDOWS:
-            out = md.run_decision(data, d, window, cfg, models=("ridge", "hier"))
+            models = ("ridge", "hier", "ens") if window == "600" else ("ridge", "hier")
+            out = md.run_decision(data, d, window, cfg, models=models)
             rows = out["rows"]
             assert np.array_equal(rows, se.live_rows(data, d, cfg))
             if not len(rows):
                 continue
+            p = {}
             for model in ("ridge", "hier"):
-                p = se.Fit(ext, d, window, model, cfg).predict(data.S[rows], data.alloc[rows], data.group[rows],
-                                                                data.s[rows])
-                assert np.allclose(p, out["probs"][model][md.WRITTEN], atol=1e-6), (d, window, model)
+                p[model] = se.Fit(ext, d, window, model, cfg).predict(data.S[rows], data.alloc[rows],
+                                                                       data.group[rows], data.s[rows])
+                assert np.allclose(p[model], out["probs"][model][md.WRITTEN], atol=1e-6), (d, window, model)
                 n += 1
+            if "ens" in models:                     # ens_600: the mean of its parts, as models.py's blend
+                assert np.allclose((p["ridge"] + p["hier"]) / 2, out["probs"]["ens"][md.WRITTEN], atol=1e-6)
     assert n >= 4 * len(cfg.decisions()) - 4
+
+
+def test_the_blend_line_is_the_mean_of_its_parts():
+    cfg = tm.small_cfg()
+    data, names, X = tm.world_data(cfg, joins={3: 0, 2: 30, 1: 50})
+    ext = se.with_unknown(data)
+    P, info = se.model_walk(ext, cfg, ("ens_600",))
+    assert set(P) == {"ens_600"} and set(info["try"]) == {"ridge_600", "hier_600"}     # its parts are fitted
+    assert len(info) == 2 * len(cfg.decisions())
+    parts, _ = se.model_walk(ext, cfg, ("ridge_600", "hier_600"))
+    want = (parts["ridge_600"] + parts["hier_600"]) / 2
+    assert np.array_equal(np.isnan(P["ens_600"]), np.isnan(want)) and np.allclose(P["ens_600"], want, equal_nan=True)
+    both, info2 = se.model_walk(ext, cfg, se.MODEL_LINES)
+    assert list(both) == list(se.MODEL_LINES) and len(info2) == 4 * len(cfg.decisions())   # each part fitted once
+    assert np.allclose(both["ens_600"], want, equal_nan=True)
+
+
+def test_check_probs_reads_both_dev_files_and_the_blend():
+    cfg = tm.small_cfg()
+    data, names, X = tm.world_data(cfg, joins={3: 0, 2: 30, 1: 50})
+    ext = se.with_unknown(data)
+    d = 120
+    rows = se.live_rows(data, d, cfg)
+    assert len(rows)
+    n = len(data.slot)
+    arr = {}
+    for tr in ("ridge_600", "ridge_all", "hier_600", "hier_all"):
+        model, window = tr.split("_")
+        a = np.full((3, n), np.nan, np.float32)
+        a[md.WRITTEN, rows] = se.Fit(ext, d, window, model, cfg).predict(data.S[rows], data.alloc[rows],
+                                                                        data.group[rows], data.s[rows])
+        arr[tr] = a
+    ens = np.full((3, n), np.nan, np.float32)
+    ens[md.WRITTEN] = (arr["ridge_600"][md.WRITTEN].astype(float) + arr["hier_600"][md.WRITTEN]) / 2
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        f1, f2 = os.path.join(tmp, "probs.npz"), os.path.join(tmp, "probs_extra.npz")
+        np.savez_compressed(f1, row_id=np.asarray(data.row_id), **arr)
+        np.savez_compressed(f2, row_id=np.asarray(data.row_id), ens_600=ens)
+        got = se.check_probs(ext, cfg, d, paths=(f1, f2))
+        assert list(got) == list(se.MODEL_LINES)
+        for tr, (k, dmax) in got.items():
+            assert k == len(rows) and dmax < se.TOLERANCE, (tr, k, dmax)
+        off = dict(arr, hier_all=arr["hier_all"] + np.float32(1e-3))
+        np.savez_compressed(f1, row_id=np.asarray(data.row_id), **off)
+        assert se.check_probs(ext, cfg, d, paths=(f1, f2))["hier_all"][1] > 5e-4                  # a change shows
+        got = se.check_probs(ext, cfg, d, paths=(f1,))                       # no file has ens_600
+        assert got["ens_600"][0] == 0 and np.isnan(got["ens_600"][1]) and got["ridge_600"][0] == len(rows)
+        assert se.check_probs(ext, cfg, d, paths=(os.path.join(tmp, "none.npz"),)) is None
+        gc.collect()
 
 
 def test_walk_calls_only_after_each_decision_in_groups_with_history():
@@ -376,6 +436,45 @@ def big_world(seed=0, per_group=3, joins=None, test_slots=(2495, 2510, 2530), dr
     return sc.make_dev(X, target, order), Xt
 
 
+def test_dev_stats_match_the_dev_runs():
+    d = se.dev_stats()                                             # the committed dev results
+    assert list(d) == list(se.LINES) and se.dev_dates() == 1441
+    r = d["ridge_600"]
+    assert np.isclose(r["acc"], 0.5206, atol=1e-4) and np.isclose(r["points"], 0.3906, atol=1e-4)
+    assert np.isclose(r["sharpe_excess"], 1.3189, atol=1e-4) and np.isclose(r["t_excess"], 3.1539, atol=1e-4)
+    assert np.isclose(d["ens_600"]["points"], 0.4245, atol=1e-4) and np.isclose(d["hier_all"]["t_excess"], 3.7089,
+                                                                               atol=1e-4)
+    b = d["sign(RET_1)"]
+    assert np.isclose(b["acc"], 0.516686, atol=1e-6) and b["points"] == b["sharpe_excess"] == b["t_excess"] == 0
+    for k in se.LINES:                                             # each line's points: its accuracy minus the baseline's
+        assert np.isclose(d[k]["points"], (d[k]["acc"] - b["acc"]) * 100, atol=1e-5), k
+    assert np.isclose(d["Ball at 1.2"]["points"], 0.174, atol=1e-3)                 # step 3's +0.17
+    assert np.isclose(d["Ball at 1.2"]["sharpe_excess"], 0.4594, atol=1e-4)
+    assert np.isclose(d["always 1"]["sharpe_excess"], -1.6544, atol=1e-4) and d["always 1"]["points"] < 0
+
+
+def test_the_dev_against_sealed_table():
+    row = dict(acc=0.52, points=0.3, sharpe_excess=1.6, t_excess=2.1, corr_always1=0.1, placebos_beaten=990,
+               dev_acc=0.5206, dev_points=0.39, dev_sharpe_excess=1.32, dev_t_excess=3.15)
+    table = pd.DataFrame([
+        dict(row, line="ridge_600", role="candidate", picked=True, survives=True),
+        dict(row, line="hier_600", role="report only", picked=False, survives=False, sharpe_excess=-0.2, t_excess=-0.3),
+        dict(row, line="always 1", role="yardstick", picked=False, survives=None, dev_acc=np.nan, dev_points=np.nan)])
+    text = "\n".join(se.dev_against_sealed(table, 450, {"ridge_600": (True, True), "hier_600": (True, False)},
+                                           n_dev=1441))
+    n = f"{se.N_PLACEBOS:,}"
+    assert "## Dev against sealed: does each pass survive?" in text
+    assert (f"| ridge_600 (pick) | both | 52.06% / 52.00% | +0.39 / +0.30 | +1.32 / +1.60 | +3.15 / +2.10 | "
+            f"990 of {n} | 0.10 | **yes** |") in text
+    assert "| hier_600 (report only) | 12 Dec only |" in text and "| +1.32 / -0.20 | +3.15 / -0.30 |" in text
+    assert "| always 1 | - | - / 52.00% | - / +0.30 |" in text and text.count("| no |") == 1
+    assert "Survive: 1 of 2 model lines (ridge_600)." in text
+    assert "a t of 2 needs an excess Sharpe of about 1.50" in text and "over dev's 1,441 it took about 0.84" in text
+    dry = "\n".join(se.dev_against_sealed(table, 450, dry=True))
+    assert "## Dev against stand-in" in dry and "| ridge_600 (pick) | - |" in dry and "dev's" not in dry
+    assert "the sealed ones are the test" in text and "means nothing" in dry and "are the test" not in dry
+
+
 def test_the_whole_run_on_made_up_rows():
     rows, Xt = big_world()
     with tempfile.TemporaryDirectory() as tmp:
@@ -389,6 +488,14 @@ def test_the_whole_run_on_made_up_rows():
             assert t.loc[c, "sharpe_excess"] > 1 and t.loc[c, "points_g1"] > 3, (c, t.loc[c].to_dict())
         assert pick == se.pick_of(t.to_dict("index")) and pick in se.CANDIDATES
         assert int(t["picked"].sum()) == 1 and t.loc[pick, "picked"]
+        assert list(table["role"]) == [se.role_of(k) for k in se.LINES]
+        rep = t.loc[list(se.REPORTED)]                             # report only: graded, never picked
+        assert not rep["picked"].any() and not rep["qualifies"].any() and (rep["sharpe_excess"] > 0).all()
+        assert [bool(v) for v in rep["survives"]] == [bool(a > 0 and b < 0.5) for a, b in
+                                                       zip(rep["sharpe_excess"], rep["corr_always1"])]
+        assert t.loc[list(se.YARDSTICKS), "survives"].isna().all()
+        saved = pd.read_csv(os.path.join(tmp, "sealed_lines.csv"))
+        assert {"dev_acc", "dev_points", "dev_sharpe_excess", "dev_t_excess"} <= set(saved.columns)
         daily = pd.read_csv(os.path.join(tmp, "sealed_daily.csv"))
         assert daily["time"].min() == 2036 and daily["time"].max() == 2485 and len(daily) == 450
         assert list(daily.columns[3:]) == list(se.LINES)
@@ -397,7 +504,7 @@ def test_the_whole_run_on_made_up_rows():
         grid_lines = pd.read_csv(os.path.join(tmp, "sealed_grid_series.csv"))
         assert set(grid_lines["decision"]) == set(se.book_decisions(md.Config(first=se.FIRST, last_slot=se.LAST_SLOT)))
         fits = pd.read_csv(os.path.join(tmp, "sealed_fits.csv"))
-        assert len(fits) == 22 * len(se.CANDIDATES) and (fits["called_rows"] > 0).all()
+        assert len(fits) == 22 * len(se.walk_tries(se.MODEL_LINES)) and (fits["called_rows"] > 0).all()
         sub = pd.read_csv(sub_path)
         assert list(sub["ROW_ID"]) == list(Xt["ROW_ID"]) and set(sub["prediction"]) <= {0, 1}
         tc = pd.read_csv(os.path.join(tmp, "sealed_test_calls.csv"))
@@ -406,6 +513,8 @@ def test_the_whole_run_on_made_up_rows():
         with open(os.path.join(tmp, se.REPORT), encoding="utf-8") as f:
             rep = f.read()
         assert f"The pick: {pick}" in rep and "Dry run" not in rep
+        assert "## Dev against sealed: does each pass survive?" in rep and f"| {pick} (pick) | - | - / " in rep
+        assert all(f"| {k} (report only) |" in rep for k in se.REPORTED)
 
 
 if __name__ == "__main__":

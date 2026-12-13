@@ -17,6 +17,7 @@ Challenge Data #167 (challengedata.ens.fr/challenges/167), run by Qube Research 
 | `y_train_Ppwhaz8.csv` | `ROW_ID,target` (next-day return), same row order as X_train |
 | `X_test_1zTtEnD.csv` | 31,870 rows, same columns as X_train |
 | `sample_submission_SpGVFuH.csv` | `ROW_ID,prediction` with values 0 or 1. Submissions use this header |
+| `submission_sealed.csv` | The submission (plan item 13, 13 Dec): ridge_600's calls on the 31,870 test rows, from the sealed run. After submitting it, select it by hand |
 | `submission_all_ones.csv` | Every row 1: the public board's base rate. Submit once as a yardstick; never select it. All 1s public score: 0.5033 (7 Dec) |
 | `benchmark_submission.ipynb` | QRT's LightGBM benchmark. It reads `X_train.csv` etc. (edit the paths) and writes `ROW_ID,target` (the wrong header for a submission). It scores 52.22% in its own date-mixed cross-validation and 0.5079 on the public board |
 | `qrt_date_order.csv` | Rebuilt time order of the training dates, and the split (below) |
@@ -471,8 +472,14 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
    - (13 Dec) First made at commit 90615ad. Then, before the sealed run opened, Kiran added the report-only tries to it and a table of every line's dev and sealed numbers side by side to its report. `sealed.py` changed, so the freeze was redone after commit f90b3db. 18 checks pass (`test_sealed.py`), and the dry run matches the dev runs (all five model lines within 3e-08 at decision 2007).
    - (12 Dec) The code for items 12 and 13 is written and checked: `sealed.py`, with 14 checks on made-up data (`test_sealed.py`). Its dry run on a dev stand-in matches the dev runs exactly: the grid at decisions 1923–2007 (570 lines), the books' members there (242), and each candidate's calls at decision 2007 (within 3e-08).
    - (13 Dec) `sealed.py` now runs the locked-in pick alone (ridge_600) beside the yardsticks. Its 14 checks pass, and the dry run matches the dev runs as before (ridge_600 within 3e-08).
-12. The sealed walk-forward, run once, for the pick (ridge_600), the report-only tries and the yardsticks; step 4's gate decides the submission.
-13. Call the test rows with the pick and write the submission file (`ROW_ID,prediction`, 31,870 rows, in X_test's order). Kiran submits it and selects it by hand.
+12. (done 13 Dec) The sealed walk-forward, run once, for the pick (ridge_600), the report-only tries and the yardsticks; step 4's gate decides the submission. Reading: `results/sealed_report.md`.
+   - Run once with Kiran's go, from commit 82cf3c3 (1.5 min). Every check against the dev runs matched: the grid, the books' members, and all five model lines within 3e-08.
+   - ridge_600 passed the gate: +0.37 points over `sign(RET_1)` (51.97% against 51.60%; dev +0.39), excess Sharpe +1.50, t 2.02, 996 of 1,000 placebos, correlation with always 1 0.12. Both halves gained (+0.73, +2.31). By group: g1 +0.06, g2 −0.13, g3 +0.59, g4 +1.02 points.
+   - All four report-only tries survive: ens_600 +0.50 points (excess Sharpe +1.58, t 2.12), hier_600 +0.50 (+1.31), hier_all +0.37 (+1.36) and ridge_all +0.26 (+0.89).
+   - The yardsticks: Ball at 1.2 −0.20 points (dev +0.17), the fallback switch alone +0.05, always 1 −1.44.
+   - Kiran kept ridge_600 after the run (13 Dec). ens_600's lead is noise: its extra daily P&L over ridge_600 has t +1.03 on the sealed block (+1.00 on dev), and the two lines' daily P&L correlate 0.94. Switching after the run would have been picking on the sealed block.
+13. (file written 13 Dec) Call the test rows with the pick and write the submission file (`ROW_ID,prediction`, 31,870 rows, in X_test's order). Kiran submits it and selects it by hand.
+   - `submission_sealed.csv`: ridge_600 fitted once more on slots 1886–2485, then its calls. It changes 25.6% of `sign(RET_1)`'s calls (25.8% on the sealed block), with 56.0% up calls. SHA-256 187ca9a4a8059ab6f5936e40d0ca2ded98a61883b951b238ccc47340b94347c6.
 14. The write-up (method only, crediting the two repos).
 
 The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fix`), and both of its runs picked V1. Its steps were:

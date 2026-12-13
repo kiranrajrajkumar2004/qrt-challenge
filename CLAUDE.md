@@ -466,7 +466,7 @@ The first walk-forward picked V1. Two flaws in the picking held the books back. 
    - Shorter windows lose to `sign(RET_1)`: ridge −0.59 points on 20 slots, −0.27 on 120, +0.39 on 600 and +0.35 on all; hierarchical −0.66, −0.04, +0.40 and +0.39. On 20 slots the models flip more rows (26–31%) and get only 48.9% of the flips right: what one window learns reverses in the next.
    - The blend on 600 is about level with ridge_600: +0.42 points, excess Sharpe +1.37 (t 3.28), floor +1.22 against ridge_600's +1.32. The two models' calls agree on 90% of rows. The blend on 120 is level with `sign(RET_1)`.
    - The bar over all 14 logged tries is +1.10 (it was +0.91 over 8). ridge_600 still beats 992 of 1,000, and ridge_all, hier_all and ens_600 pass; hier_600 drops out (901).
-11. Freeze: the pick (ridge_600), the yardsticks, and the SHA-256 of the code and every setting go into CLAUDE.md.
+11. (done 13 Dec) Freeze: the pick (ridge_600), the yardsticks, and the SHA-256 of the code and every setting go into CLAUDE.md ("Freeze", below).
    - (12 Dec) The code for items 12 and 13 is written and checked: `sealed.py`, with 14 checks on made-up data (`test_sealed.py`). Its dry run on a dev stand-in matches the dev runs exactly: the grid at decisions 1923–2007 (570 lines), the books' members there (242), and each candidate's calls at decision 2007 (within 3e-08).
    - (13 Dec) `sealed.py` now runs the locked-in pick alone (ridge_600) beside the yardsticks. Its 14 checks pass, and the dry run matches the dev runs as before (ridge_600 within 3e-08).
 12. The sealed walk-forward, run once, for the candidates and the yardsticks; step 4 picks.
@@ -477,6 +477,40 @@ The 8 Dec plan (folds, V1–V4) got as far as its rerun (branch `walk-forward-fi
 1. The scoring script and the baselines.
 2. The 7 Dec in-sample run.
 3. The walk-forward, and its rerun with the fixes.
+
+## Freeze
+Plan item 11, with Kiran's go (13 Dec), made after commit 99aa663. Nothing below changes after this. `python sealed.py --open-sealed` (plan item 12) runs only while every file in the table matches its SHA-256, and only once: it stops if `results/sealed_report.md` exists.
+- **The pick:** ridge_600, the pooled ridge on the 600 slots before each decision, at penalty 1,000, locked in (step 4). Its ticket is the 12 Dec dev exam: floor +1.32, t 3.15, 996 of 1,000 placebos (992 against the bar over all 14 logged tries).
+- **The sealed walk-forward:** ridge_600 alone, refitted at the 22 sealed decisions (2028, 2049, …, 2469), each fit calling the 21 slots after it. Graded on slots 2036–2485.
+- **The yardsticks, never picked:** `sign(RET_1)`, always 1, Ball at 1.2 (B, uncapped, floor 1.2, weighted, stops off, fallback on; books from decision 1923) and the fallback switch alone.
+- **The gate for the test:** ridge_600 calls the test rows if its sealed excess Sharpe is above 0 and its correlation with always 1 is under 0.5. Otherwise the submission is `sign(RET_1)`.
+- **The test:** ridge_600 fitted once more on slots 1886–2485, with T from those slots, then its calls on the 31,870 test rows. The file is `submission_sealed.csv` (`ROW_ID,prediction`, in X_test's order). Kiran submits it and selects it by hand.
+- **Every other setting** is in the frozen code (each file's docstring lists its DEFAULT choices) and in the rules above. `models.py` here is the file that ran the extra tries (its SHA-256 is in the try log).
+
+SHA-256 of every file the sealed run reads (`python sealed.py --hashes`):
+
+```
+0ecd2e2577ac90e3e0b0212b6ee5a30efd11b0bc182bc09e4ac21de5250b60d5  sealed.py
+198ee835f8b3adb64925368d3831e20466ee427ab0692501f4c20b83568da536  models.py
+192f3085f184f2349977463384f50bb3f754bf8a8f5dc2f26e3ec80ef0cabba2  grid.py
+e244b032ba80219cbb04f77a83623bed8939ca87d13cf500de32779f2217b2a0  books.py
+2b62f46e500184db2fa251cdc6d4e424f84692d364fa676a0aae6bb154dae793  agreement.py
+216d83444594b338464d378c7a07391142da5f00d48c55a7271d2aac5971f3d7  features.py
+9ad09c27f86f752d488dbe4a17d22460428f5e67f0e60fc2652e7a620f7f3aa6  scoring.py
+9d2e144074b1e4fa119d3e7676199559abb2051a694bfaf16d5c61e7875a357c  screen.py
+d71ffdd2e44ebc4921502c70efed6892299f2dce814ab79bbfdc327dd6ebe2a2  screen_pairs.py
+e5d71bfd38acb198b25ebfad562dcc937d3d15e7797e6cf4e99151dca9325d64  qrt_date_order.csv
+f584329b2da434d4e20d1032afda8556d3cf2e0c1f6465bd9eea70fb5751fa79  results/screen_singles.csv
+808ec4d4340d43cdb73c367d7ab5175ebe4f1bc9d8ebfffb609ee00169db662b  results/screen_pairs_written.csv
+38aafabc7a77d2fbb64376e31e076bcbf49b452f4a1504360c60206e782ad853  results/screen_pairs_sweep.csv
+24ef79e35ceb5b8149045ecb5237b35fb707c043c5781aebce20328166b14f88  results/grid_series.csv
+19eea936a1d13e01f335ba324c59578c5e53217974e97237b612ea8730202b65  results/books_members.csv
+4cadfa640569745ee9d8b3c7aeaad2640eb95c56f0c6b7a92abd669fc29ffd74  results/books_daily.csv
+46280107089e7e2fdd35c70d22ed0f30f1722bdbfd561aa0f882191dc643fdef  results/models_exam.csv
+470c21b653413d35d96fa0d85cd9161a5da19d085d8f3341b5b735bd8654189e  X_train_9xQjqvZ.csv
+1b8800fdd1871fab5ab138b2f4aea2069d175995f83f3143ac8b8d1c38bba05b  y_train_Ppwhaz8.csv
+d2577a81643f8a99b7d48aea16b34d3591c0efed2422109ea9da5bb594419ab9  X_test_1zTtEnD.csv
+```
 
 ## Machine
 Home PC: Ryzen 9 7900 (12 cores), 32 GB RAM. Laptop: Ryzen 7, 16 GB RAM. Both Windows. Python with pandas, numpy and scipy; lightgbm 4.7.0, xgboost 3.4.1 and scikit-learn 1.9.1 for the models (12 Dec). Run the null tests in parallel with one worker per physical core (Task Manager → Performance → CPU → Cores). Long runs can go overnight, plugged in, with sleep turned off.

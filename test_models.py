@@ -342,6 +342,114 @@ def test_worker_path_gives_the_same_answer():
         assert np.array_equal(a["probs"][m], b["probs"][m])
 
 
+# ---------------------------------------------------------------- the extra tries (13 Dec)
+
+def test_windows_by_name():
+    cfg = small_cfg()                                           # "600" is cfg.window: 60 slots here
+    assert cfg.window_start(100, "600") == 40 and cfg.window_start(30, "600") == 0
+    assert cfg.window_start(100, "all") == 0
+    assert cfg.window_start(100, "20") == 80 and cfg.window_start(100, "120") == 0
+    assert cfg.window_start(150, "120") == 30
+    dev = md.Config()
+    assert dev.window_start(2007, "600") == 1407 and dev.window_start(2007, "20") == 1987
+    assert dev.window_start(2007, "120") == 1887 and dev.window_start(2007, "all") == 0
+    try:
+        cfg.window_start(100, "six hundred")
+        raise AssertionError("an unknown window must stop")
+    except ValueError:
+        pass
+
+
+def test_short_windows_read_only_their_own_slots():
+    cfg = small_cfg()
+    X, target, date, date_slot = world()
+    slot = X["slot"].to_numpy()
+    d = 150
+    data, _ = md.make_data(X, target, date, date_slot, cfg.last_slot)
+    models = ("ridge", "hier", "ens")
+    for window, n in (("20", 20), ("120", 120)):
+        outside = (slot < d - n) | (slot >= d)
+        scrambled = np.where(outside, np.random.default_rng(5).normal(0, 0.01, len(X)), target)
+        data2, _ = md.make_data(X, scrambled, date, date_slot, cfg.last_slot)
+        a = md.run_decision(data, d, window, cfg, models=models)
+        b = md.run_decision(data2, d, window, cfg, models=models)
+        assert a["n_train"] == int(data.start[d] - data.start[d - n])
+        assert np.array_equal(a["rows"], b["rows"])
+        for m in models:
+            assert np.array_equal(a["probs"][m], b["probs"][m]), (window, m)
+        inside = np.where(~outside, np.random.default_rng(6).normal(0, 0.01, len(X)), target)
+        data3, _ = md.make_data(X, inside, date, date_slot, cfg.last_slot)
+        c = md.run_decision(data3, d, window, cfg, models=("ridge",))
+        assert not np.array_equal(a["probs"]["ridge"], c["probs"]["ridge"])     # the window's own targets count
+
+
+def test_the_blend_averages_ridge_and_hier_paired_by_pull():
+    cfg = small_cfg()
+    assert cfg.settings("ens") == ((100.0, 2.0), (1000.0, 1.0), (10000.0, 0.5))
+    assert [md.setting_label("ens", v) for v in cfg.settings("ens")] == [
+        "penalty 100, spread x2", "penalty 1,000, spread x1", "penalty 10,000, spread x0.5"]
+    reverting = lambda a: 0.3 if a % 2 else 0.7
+    data, _, _ = world_data(cfg, p_continue=reverting, seed=11)
+    for d, window in ((130, "120"), (150, "600")):
+        r = md.run_decision(data, d, window, cfg, models=("ridge", "hier", "ens"))
+        alone = md.run_decision(data, d, window, cfg, models=("ridge", "hier"))
+        for m in ("ridge", "hier"):                             # the blend leaves its two models as they are
+            assert np.array_equal(r["probs"][m], alone["probs"][m]) and np.array_equal(r["decay"][m][1],
+                                                                                        alone["decay"][m][1])
+        pr, ph, pe = (r["probs"][m].astype(float) for m in ("ridge", "hier", "ens"))
+        for k, (i, j) in enumerate(md.ENS_PAIRS):
+            assert np.allclose(pe[k], (pr[i] + ph[j]) / 2, atol=1e-6), k
+        w = md.WRITTEN
+        assert (pe[w][(pr[w] < 0.5) & (ph[w] < 0.5)] < 0.5).all()           # both flip: the blend flips
+        assert (pe[w][(pr[w] >= 0.5) & (ph[w] >= 0.5)] >= 0.5).all()        # neither: it keeps sign(RET_1)
+        rows = r["rows"]
+        lab = np.asarray(data.label)[rows].astype(float)
+        dates = np.asarray(data.date)[rows]
+        date0, e = r["decay"]["ens"]
+        flip = r["probs"]["ens"][w] < 0.5
+        for dt in np.unique(dates):                             # its decay starts with its own live calls
+            k = dates == dt
+            assert np.isclose(e[dt - date0], np.sum(flip[k] * 2 * (1 - 2 * lab[k])) / data.n_date[dt])
+        items = {i: v for m, i, v in r["fits"] if m == "ens"}
+        assert np.isclose(items["agree_live"], np.mean((pr[w] < 0.5) == (ph[w] < 0.5)), atol=1e-6)
+    try:
+        md.run_decision(data, 130, "120", cfg, models=("ridge", "ens"))
+        raise AssertionError("the blend without hier must stop")
+    except ValueError:
+        pass
+
+
+def test_the_check_against_the_12_dec_run():
+    cfg = small_cfg()
+    data, _, _ = world_data(cfg)
+    results = [md.run_decision(data, d, "600", cfg, models=("ridge", "hier")) for d in cfg.decisions()]
+    n = len(data.slot)
+    P = {tr: np.full((3, n), np.nan, np.float32) for tr in md.EXTRA_CHECKS}
+    for r in results:
+        for m, probs in r["probs"].items():
+            P[f"{m}_600"][:, r["rows"]] = probs
+    ex = md.Exam(data, cfg)
+    daily = pd.DataFrame({f"{tr}_{k}": ex.metrics(P[tr][k][ex.rows])[1] for tr in md.EXTRA_CHECKS for k in range(3)})
+    decay = md.decay_table(results, data, cfg)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        np.savez_compressed(os.path.join(folder, "probs.npz"), row_id=np.asarray(data.row_id), **P)
+        got = md.same_as_12dec(P, data, ex, daily, decay, decay, folder)
+        assert all(v == 0.0 for c in got.values() for v in c.values())
+        off = {tr: p.copy() for tr, p in P.items()}
+        k = int(np.flatnonzero(np.isfinite(off["ridge_600"][md.WRITTEN]))[0])
+        off["ridge_600"][md.WRITTEN, k] += 1e-3
+        for bad in (dict(P=off), dict(old_daily=daily.assign(hier_600_0=daily["hier_600_0"] + 1e-6)),
+                    dict(old_decay=decay.assign(excess=decay["excess"] + 1e-6))):
+            args = dict(P=P, data=data, ex=ex, old_daily=daily, decay=decay, old_decay=decay, cache_12dec=folder)
+            args.update(bad)
+            try:
+                md.same_as_12dec(**args)
+                raise AssertionError(f"a difference must stop the run: {list(bad)}")
+            except ValueError:
+                pass
+        gc.collect()
+
+
 # ---------------------------------------------------------------- the exam
 
 def tiny_data(slot, date, group, target, ret1):
@@ -458,6 +566,36 @@ def test_try_log_and_daily_file():
         assert {"old_try_0", "old_try_1", "old_try_2", "ridge_600_1"} <= set(second.columns)
         E = md.logged_excess(second, log)
         assert "old_try" in E and E["old_try"].shape == (3, 3)
+
+
+def test_extra_tries_join_the_log_and_the_judge():
+    cfg = small_cfg()
+    with tempfile.TemporaryDirectory() as folder:
+        path = os.path.join(folder, "tries.csv")
+        md.update_log(path, cfg, "abc", "t1")
+        log = md.update_log(path, cfg, "def", "t2", tries=md.EXTRA_TRIES)
+        assert list(log["try"]) == list(md.TRIES) + list(md.EXTRA_TRIES)
+        assert (log[log["try"].isin(md.TRIES)]["runs"] == "1").all()            # the 12 Dec tries are not rerun
+        ens = log.set_index("try").loc["ens_600"]
+        assert ens["model"] == "ens" and ens["window"] == "600" and ens["written"] == "penalty 1,000, spread x1"
+        assert ens["settings"] == "penalty 100, spread x2 / penalty 1,000, spread x1 / penalty 10,000, spread x0.5"
+        assert log.set_index("try").loc["ridge_20", "window"] == "20"
+        try:
+            md.update_log(path, small_cfg(spreads=(0.25, 1.0, 4.0)), "x", "t3", tries=md.EXTRA_TRIES)
+            raise AssertionError("a changed extra try must stop the run")
+        except ValueError:
+            pass
+    slot = np.arange(300)
+    rng = np.random.default_rng(4)
+    E = {"ridge_600": np.stack([rng.normal(0.02, 0.01, 300) for _ in range(3)]),
+         "ens_120": np.stack([rng.normal(0.0, 0.01, 300) for _ in range(3)])}
+    lines = [{"try": tr, "setting_index": k, "setting": str(k), "sharpe_excess": md.sharpe_t(E[tr][k])[0],
+              "t_excess": md.sharpe_t(E[tr][k])[1]} for tr in E for k in range(3)]
+    v, _ = md.judge(pd.DataFrame(lines), E, slot, tries=["ens_120", "ridge_600"])
+    assert list(v["try"]) == ["ens_120", "ridge_600"]
+    assert list(v["model"]) == ["ens", "ridge"] and list(v["window"]) == ["120", "600"]
+    v = v.set_index("try")
+    assert v.loc["ridge_600", "passes"] and not v.loc["ens_120", "passes"]
 
 
 if __name__ == "__main__":

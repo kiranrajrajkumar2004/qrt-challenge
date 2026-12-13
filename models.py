@@ -3,6 +3,10 @@ walk-forward, with the dev exam and the decay check.
 
     python models.py   -> results/models_tries.csv (the try log), results/models_exam.csv, results/models_daily.csv,
                           results/models_decay.csv, results/models_fits.csv, results/models_report.md
+    python models.py --extra   -> the six extra tries of 13 Dec (CLAUDE.md, "Extra tries"; information only, the pick
+                          is locked in): results/models_extra_exam.csv, results/models_extra_verdict.csv,
+                          results/models_extra_decay.csv, results/models_extra_fits.csv, results/models_extra_report.md.
+                          They join the try log and results/models_daily.csv; the 12 Dec exam and report stay as they are.
 
 Dev rows only (slots 0-2015): nothing here reads the sealed block (rule 2). Graded on slots 600-2015.
 
@@ -20,7 +24,8 @@ Inputs (the trees get all 48 columns, in INPUTS order; the ridge gets S and T; t
 - F: the 42 columns of F_NAMES: voting features turned, conditioners as they are, GROUP as four yes/no columns.
 - Turning: x becomes 0.5 + s x (x - 0.5).
 
-Windows: "600" = slots d - 600 .. d - 1; "all" = slots 0 .. d - 1; at each decision d = 600, 621, ..., 2007. Each fit
+Windows: "600" = slots d - 600 .. d - 1; "all" = slots 0 .. d - 1; the extra tries' "20" and "120" = the 20 or 120
+slots before d (d - 20 .. d - 1, d - 120 .. d - 1); at each decision d = 600, 621, ..., 2007. Each fit
 calls the slots d .. d + 20 (up to 2015). A group gets model calls at d only when d minus its first dev slot is at least
 600; its rows otherwise keep sign(RET_1). Training uses every window row, late groups' rows included.
 
@@ -29,6 +34,8 @@ Models and their three settings (the written one in the middle; the other two gi
   not penalized.
 - hier: the hierarchical model on S; the spread x 0.5, x 1, x 2.
 - lgbm, xgb: S, T and F; 100, 200, 400 rounds; seeds 0, 1 and 2, with probabilities averaged.
+- ens (an extra try): the blend, (P_ridge + P_hier) / 2 from the same window's fits. Its settings pair the two by pull
+  (ENS_PAIRS): penalty 100 with the spread x 2, 1,000 with x 1, 10,000 with x 0.5.
 
 Choices CLAUDE.md leaves open (DEFAULT):
 - Linear models' missing readings: 0.5 for a 0-1 value, and 0 for ft22, a correlation, whose "no lean" is 0. (ft22 can
@@ -70,6 +77,13 @@ Choices CLAUDE.md leaves open (DEFAULT):
   name (it is a new try): the run stops otherwise.
 - Parallel: the 136 fits (68 decisions x 2 windows) run in WORKERS processes, each tree fit on THREADS threads. The
   model inputs go to cache/models/ (not committed) for the workers, with the calls' probabilities after the run.
+- The extra run (--extra): ridge and hier on 20 and 120, and the blend on 120 and 600, at the 68 decisions. The blend
+  averages the probabilities as fitted (nothing clipped); exactly 0.5 keeps sign(RET_1), as for any model. The blend on
+  600 refits ridge_600 and hier_600: the run stops before writing anything unless their probabilities match the 12 Dec
+  run's (cache/models/probs.npz) within 1e-6, and their daily excess (results/models_daily.csv) and decay lines
+  (results/models_decay.csv) within 1e-9. Every logged try is judged against the bar over all logged tries, in
+  results/models_extra_verdict.csv; results/models_exam.csv (the 12 Dec exam, ridge_600's ticket) is not rewritten.
+  Its inputs and the extra tries' probabilities go to cache/models_extra/.
 """
 from __future__ import annotations
 
@@ -92,9 +106,16 @@ CACHE = os.path.join(sc.HERE, "cache", "models")
 ANNUAL = sc.ANNUAL
 GROUPS = (1, 2, 3, 4)
 MODELS = ("ridge", "hier", "lgbm", "xgb")
-MODEL_NAMES = {"ridge": "pooled ridge", "hier": "hierarchical", "lgbm": "LightGBM", "xgb": "XGBoost"}
+MODEL_NAMES = {"ridge": "pooled ridge", "hier": "hierarchical", "lgbm": "LightGBM", "xgb": "XGBoost",
+               "ens": "blend of ridge and hierarchical"}
 WINDOWS = ("600", "all")
 TRIES = tuple(f"{m}_{w}" for m in MODELS for w in WINDOWS)
+# the extra tries (13 Dec): per window, the models fitted; the blend needs ridge and hier on its window
+ENS_PAIRS = ((0, 2), (1, 1), (2, 0))         # the blend's settings: (ridge setting, hier setting), paired by pull
+EXTRA_RUNS = (("20", ("ridge", "hier")), ("120", ("ridge", "hier", "ens")), ("600", ("ridge", "hier", "ens")))
+EXTRA_TRIES = ("ridge_20", "hier_20", "ridge_120", "hier_120", "ens_600", "ens_120")
+EXTRA_CHECKS = ("ridge_600", "hier_600")      # refitted for the blend on 600: must match the 12 Dec run
+CACHE_EXTRA = os.path.join(sc.HERE, "cache", "models_extra")
 WRITTEN = 1                                  # the written setting is the middle one of three
 THIRDS = ((600, 1071), (1072, 1543), (1544, 2015))
 BLOCK = 30
@@ -147,10 +168,20 @@ class Config:
         return tuple(range(self.first, self.last_slot + 1, self.step))
 
     def settings(self, model):
+        if model == "ens":
+            return tuple((self.penalties[i], self.spreads[j]) for i, j in ENS_PAIRS)
         return {"ridge": self.penalties, "hier": self.spreads, "lgbm": self.rounds, "xgb": self.rounds}[model]
 
+    def window_length(self, window):
+        """A window's length in slots: "600" is cfg.window (600 on dev), "all" has none (None), and any other name is
+        its number of slots ("20", "120")."""
+        if window == "all":
+            return None
+        return self.window if window == "600" else int(window)
+
     def window_start(self, d, window):
-        return max(0, d - self.window) if window == "600" else 0
+        n = self.window_length(window)
+        return 0 if n is None else max(0, d - n)
 
 
 def setting_label(model, value):
@@ -158,6 +189,8 @@ def setting_label(model, value):
         return f"penalty {value:,.0f}"
     if model == "hier":
         return f"spread x{value:g}"
+    if model == "ens":
+        return f"penalty {value[0]:,.0f}, spread x{value[1]:g}"
     return f"{value} rounds"
 
 
@@ -496,8 +529,11 @@ TREES = {"lgbm": (fit_lgbm, predict_lgbm, gain_lgbm), "xgb": (fit_xgb, predict_x
 def run_decision(data, d, window, cfg, models=MODELS):
     """Fit the models of one decision and window, and call. Returns the live rows' probabilities at the three settings
     (rows: indices into data), the written setting's daily excess on every later dev date (the decay check), and what
-    the fits learned. Only window rows' targets are read for the fits."""
+    the fits learned. Only window rows' targets are read for the fits. The blend ("ens") needs ridge and hier in models:
+    it averages their probabilities, paired by ENS_PAIRS."""
     t0 = clock.time()
+    if "ens" in models and not {"ridge", "hier"} <= set(models):
+        raise ValueError("the blend needs ridge and hier fitted on the same window")
     lo = cfg.window_start(d, window)
     st = data.start
     end = cfg.last_slot + 1
@@ -521,6 +557,7 @@ def run_decision(data, d, window, cfg, models=MODELS):
     later_sign = 2.0 * (1.0 - 2.0 * data.label[rows])           # a flip's excess on a row: +2 if right, -2 if wrong
     later_n = np.asarray(data.n_date[date0:date0 + n_dates], dtype=float)
     fits = out["fits"]
+    full = {}                                                   # ridge's and hier's P at the three settings, every row
 
     def finish(model, p_written, p_live):
         out["probs"][model] = np.vstack([p_written[live] if k == WRITTEN else p_live[k] for k in range(3)]).astype(
@@ -533,6 +570,7 @@ def run_decision(data, d, window, cfg, models=MODELS):
         rg = Ridge(linear_inputs(S_tr, T_tr), y, cfg.penalties)
         Z_l = linear_inputs(S_l, T_l)
         P = [rg.predict(Z_l, k) for k in range(3)]
+        full["ridge"] = P
         finish("ridge", P[WRITTEN], [p[live] for p in P])
         fits += [("ridge", f"coef_{n}", float(c) if kept else np.nan)
                  for n, c, kept in zip(S_NAMES + T_NAMES, rg.coef[WRITTEN], rg.keep)]
@@ -544,6 +582,7 @@ def run_decision(data, d, window, cfg, models=MODELS):
         hm = Hier(X4_tr, z_tr, y, np.asarray(data.alloc[ws:we]), np.asarray(data.group[ws:we]), data.alloc_group,
                   cfg.hier_min_rows)
         P = [hm.predict(X4_l, z_l, a_l, g_l, m) for m in cfg.spreads]
+        full["hier"] = P
         finish("hier", P[WRITTEN], [p[live] for p in P])
         for g in GROUPS:
             if np.isfinite(hm.gamma_g[g]):
@@ -553,6 +592,13 @@ def run_decision(data, d, window, cfg, models=MODELS):
                 fits += [("hier", f"g{g}_group_move", float(hm.gamma_g[g])),
                          ("hier", f"g{g}_own_fits", int(np.sum(hm.has & (data.alloc_group == g))))]
         fits.append(("hier", "seconds", clock.time() - t))
+    if "ens" in models:
+        pr, ph = full["ridge"], full["hier"]
+        P = [(pr[i] + ph[j]) / 2.0 for i, j in ENS_PAIRS]
+        finish("ens", P[WRITTEN], [p[live] for p in P])
+        fr, fh = pr[WRITTEN][live] < 0.5, ph[WRITTEN][live] < 0.5      # where each model flips, written settings
+        fits += [("ens", "agree_live", float((fr == fh).mean()) if fr.size else np.nan),
+                 ("ens", "flip_overlap", float((fr & fh).sum() / (fr | fh).sum()) if (fr | fh).any() else np.nan)]
     tree_models = [m for m in ("lgbm", "xgb") if m in models]
     if tree_models:
         X_tr = np.column_stack([S_tr, T_tr, np.asarray(data.F[ws:we])]).astype(np.float32)
@@ -579,8 +625,8 @@ def _init(folder):
     _DATA = load_data(folder)
 
 
-def _task(d, window, cfg):
-    return run_decision(_DATA, d, window, cfg)
+def _task(d, window, cfg, models=MODELS):
+    return run_decision(_DATA, d, window, cfg, models)
 
 
 # ---------------------------------------------------------------- the exam
@@ -674,12 +720,13 @@ def placebo_best(E_by_try, slot, n=N_PLACEBOS, seed=PLACEBO_SEED):
     return np.max(np.stack(floors), axis=0)
 
 
-def judge(lines, E_by_try, slot):
-    """The dev exam: each try's floor and its t, against the placebo bar over all logged tries."""
+def judge(lines, E_by_try, slot, tries=None):
+    """The dev exam: each try's floor and its t (tries: TRIES unless given), against the placebo bar over all logged
+    tries (E_by_try)."""
     best = placebo_best(E_by_try, slot)
     bar = float(np.sort(best)[BEAT - 1])
     out = []
-    for tr in TRIES:
+    for tr in (TRIES if tries is None else tries):
         s = lines[lines["try"] == tr].sort_values("setting_index")
         k = int(np.argmin(s["sharpe_excess"].to_numpy()))
         floor, t = float(s["sharpe_excess"].iloc[k]), float(s["t_excess"].iloc[k])
@@ -716,11 +763,12 @@ def code_sha256():
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def update_log(path, cfg, sha, now):
-    """Every try ever run stays in the log. A rerun keeps its first run and counts one more; a changed try stops."""
+def update_log(path, cfg, sha, now, tries=None):
+    """Every try ever run stays in the log. A rerun keeps its first run and counts one more; a changed try stops.
+    tries: the tries run now (TRIES unless given)."""
     lines = pd.read_csv(path, dtype=str).to_dict("records") if os.path.exists(path) else []
     by_try = {line["try"]: line for line in lines}
-    for tr in TRIES:
+    for tr in (TRIES if tries is None else tries):
         model, window = tr.split("_")
         settings = " / ".join(setting_label(model, v) for v in cfg.settings(model))
         if tr in by_try:
@@ -795,6 +843,44 @@ def fmt(x, nd=2, sign=True):
     return f"{x:+.{nd}f}" if sign else f"{x:.{nd}f}"
 
 
+def setting_table(exam):
+    """The table of each try at each setting."""
+    L = ["| try | setting | accuracy | points | excess Sharpe | t | excess Sharpe by third | points by group "
+         "(1/2/3/4) | excess Sharpe by group (1/2/3/4) | corr. with always 1 | flipped | flips right |",
+         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in exam.to_dict("records"):
+        w = " (written)" if r["setting_index"] == WRITTEN else ""
+        L.append(f"| {r['try']} | {r['setting']}{w} | {r['acc']:.2%} | {fmt(r['points'])} | "
+                 f"{fmt(r['sharpe_excess'])} | {fmt(r['t_excess'])} | "
+                 + " / ".join(fmt(r[f"sharpe_excess_third{i}"]) for i in (1, 2, 3)) + " | "
+                 + " / ".join(fmt(r[f"points_g{g}"]) for g in GROUPS) + " | "
+                 + " / ".join(fmt(r[f"sharpe_excess_g{g}"]) for g in GROUPS)
+                 + f" | {fmt(r['corr_always1'], sign=False)} | {r['flipped']:.1%} | "
+                 + (f"{r['flips_right']:.1%}" if np.isfinite(r["flips_right"]) else "-") + " |")
+    return L
+
+
+def yardstick_table(yard):
+    L = ["| call | Sharpe | points | excess Sharpe | t | excess Sharpe by third |", "| --- | --- | --- | --- | --- | --- |"]
+    for y in yard:
+        L.append(f"| {y['name']} | {fmt(y['sharpe'], sign=False)} | {fmt(y['points'])} | {fmt(y['sharpe_excess'])} | "
+                 f"{fmt(y['t_excess'])} | " + " / ".join(fmt(v) for v in y["thirds"]) + " |")
+    return L
+
+
+def decay_rows(decay, tries):
+    """The decay table: per try, its mean points in each band over the models that reach the whole band."""
+    bands = sorted(decay["band"].unique())
+    L = ["| try | " + " | ".join(f"{BAND * b}-{BAND * b + BAND - 1}" for b in bands) + " |",
+         "| --- | " + " | ".join("---" for _ in bands) + " |"]
+    for tr in tries:
+        s = decay[decay["try"] == tr].groupby("band")["points"].mean()
+        L.append(f"| {tr} | " + " | ".join(fmt(s.get(b, np.nan)) for b in bands) + " |")
+    n = decay[decay["try"] == tries[0]].groupby("band")["decision"].nunique()
+    L.append("| models | " + " | ".join(str(int(n.get(b, 0))) for b in bands) + " |")
+    return L
+
+
 def report(exam, verdict, yard, books_check, decay, fits, ex, cfg, groups_from, log, secs, sha):
     n_logged = len(log)
     L = ["# The models on the development walk-forward", "",
@@ -823,24 +909,8 @@ def report(exam, verdict, yard, books_check, decay, fits, ex, cfg, groups_from, 
     n_pass = int(verdict["passes"].sum())
     L += ["", f"{n_pass} of {len(verdict)} tries pass." + ("" if n_pass else
           " With none passing, step 4's rule gives `sign(RET_1)` as the submission unless the rules change."), ""]
-    L += ["## Each try at each setting", "",
-          "| try | setting | accuracy | points | excess Sharpe | t | excess Sharpe by third | points by group "
-          "(1/2/3/4) | excess Sharpe by group (1/2/3/4) | corr. with always 1 | flipped | flips right |",
-          "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-    for r in exam.to_dict("records"):
-        w = " (written)" if r["setting_index"] == WRITTEN else ""
-        L.append(f"| {r['try']} | {r['setting']}{w} | {r['acc']:.2%} | {fmt(r['points'])} | "
-                 f"{fmt(r['sharpe_excess'])} | {fmt(r['t_excess'])} | "
-                 + " / ".join(fmt(r[f"sharpe_excess_third{i}"]) for i in (1, 2, 3)) + " | "
-                 + " / ".join(fmt(r[f"points_g{g}"]) for g in GROUPS) + " | "
-                 + " / ".join(fmt(r[f"sharpe_excess_g{g}"]) for g in GROUPS)
-                 + f" | {fmt(r['corr_always1'], sign=False)} | {r['flipped']:.1%} | "
-                 + (f"{r['flips_right']:.1%}" if np.isfinite(r["flips_right"]) else "-") + " |")
-    L += ["", "## Yardsticks on the same slots", "",
-          "| call | Sharpe | points | excess Sharpe | t | excess Sharpe by third |", "| --- | --- | --- | --- | --- | --- |"]
-    for y in yard:
-        L.append(f"| {y['name']} | {fmt(y['sharpe'], sign=False)} | {fmt(y['points'])} | {fmt(y['sharpe_excess'])} | "
-                 f"{fmt(y['t_excess'])} | " + " / ".join(fmt(v) for v in y["thirds"]) + " |")
+    L += ["## Each try at each setting", ""] + setting_table(exam)
+    L += ["", "## Yardsticks on the same slots", ""] + yardstick_table(yard)
     if books_check is not None:
         L += ["", f"The books' rows come from `results/books_daily.csv` (points here: the mean over dates). Its "
               f"`sign(RET_1)` daily P&L matches this file's to {books_check:.1e}."]
@@ -848,14 +918,7 @@ def report(exam, verdict, yard, books_check, decay, fits, ex, cfg, groups_from, 
           "Points over `sign(RET_1)` by the model's age (slots since its decision), averaged over the models that "
           "reach the whole band. A fit's own calls are the first 21 slots of the first band.", ""]
     if not decay.empty:
-        bands = sorted(decay["band"].unique())
-        L += ["| try | " + " | ".join(f"{BAND * b}-{BAND * b + BAND - 1}" for b in bands) + " |",
-              "| --- | " + " | ".join("---" for _ in bands) + " |"]
-        for tr in TRIES:
-            s = decay[decay["try"] == tr].groupby("band")["points"].mean()
-            L.append(f"| {tr} | " + " | ".join(fmt(s.get(b, np.nan)) for b in bands) + " |")
-        n = decay[decay["try"] == TRIES[0]].groupby("band")["decision"].nunique()
-        L.append("| models | " + " | ".join(str(int(n.get(b, 0))) for b in bands) + " |")
+        L += decay_rows(decay, TRIES)
     L += ["", "## What the fits learned (median over the decisions)", ""]
     if not fits.empty:
         for window in WINDOWS:
@@ -961,9 +1024,226 @@ def main(workers=WORKERS, threads=THREADS, out=OUT, cache=CACHE):
     print(f"wrote {os.path.join(out, 'models_report.md')} ({secs / 60:.1f} min)")
 
 
+# ---------------------------------------------------------------- the extra tries (13 Dec; information only)
+
+LINEAR_ORDER = ("ridge_20", "ridge_120", "ridge_600", "ridge_all", "hier_20", "hier_120", "hier_600", "hier_all",
+                "ens_120", "ens_600")
+
+
+def same_as_12dec(P, data, ex, old_daily, decay, old_decay, cache_12dec=CACHE):
+    """The 12 Dec tries refitted for the blend on 600 (EXTRA_CHECKS) against the 12 Dec run: their probabilities
+    (probs.npz in cache_12dec), daily excess (old_daily) and decay lines (old_decay). Returns the largest differences
+    per try; raises if any is off."""
+    with np.load(os.path.join(cache_12dec, "probs.npz")) as z:
+        row_id = z["row_id"]
+        logged = {tr: z[tr].astype(float) for tr in EXTRA_CHECKS}
+    if not np.array_equal(row_id, np.asarray(data.row_id)):
+        raise ValueError("the dev rows are not in the 12 Dec run's order")
+    out = {}
+    for tr in EXTRA_CHECKS:
+        a, b = P[tr].astype(float), logged[tr]
+        if not np.array_equal(np.isnan(a), np.isnan(b)):
+            raise ValueError(f"{tr}: the called rows differ from the 12 Dec run")
+        dp = float(np.nanmax(np.abs(a - b))) if np.isfinite(a).any() else 0.0
+        E = np.stack([ex.metrics(P[tr][k][ex.rows])[1] for k in range(3)])
+        de = float(np.max(np.abs(E - old_daily[[f"{tr}_{k}" for k in range(3)]].to_numpy().T)))
+        new = decay[decay["try"] == tr].set_index(["decision", "band"])["excess"].sort_index()
+        old = old_decay[old_decay["try"] == tr].set_index(["decision", "band"])["excess"].sort_index()
+        if not new.index.equals(old.index):
+            raise ValueError(f"{tr}: the decay lines differ from the 12 Dec run")
+        dd = float(np.max(np.abs(new.to_numpy() - old.to_numpy()))) if len(new) else 0.0
+        out[tr] = dict(probs=dp, daily=de, decay=dd)
+        if not (dp <= 1e-6 and de <= 1e-9 and dd <= 1e-9):
+            raise ValueError(f"{tr} does not match the 12 Dec run: probabilities {dp:.1e}, daily excess {de:.1e}, "
+                             f"decay {dd:.1e}")
+    return out
+
+
+def report_extra(exam, verdict, exam12, decay, decay12, fits, yard, books_check, ex, cfg, groups_from, log, checks,
+                 secs, sha):
+    bar, bar12 = float(verdict["placebo_bar"].iloc[0]), float(exam12["placebo_bar"].iloc[0])
+    L = ["# The extra tries on the development walk-forward (13 Dec)", "",
+         f"Dev only, graded on slots {cfg.first}-{cfg.last_slot} ({len(ex.dates):,} dates, {len(ex.rows):,} rows), "
+         "the same rows as on 12 Dec. Rules: CLAUDE.md, \"The models\" (\"Extra tries\"). **Information only:** the "
+         "pick is locked in (ridge_600, step 4), and nothing here changes it. "
+         f"Made by `python models.py --extra` (models.py SHA-256 {sha[:16]}...).", "",
+         "- New windows: the 20 and the 120 slots before each decision. Everything else is as on 12 Dec: the inputs "
+         "(T keeps its 600-row pull), a refit every 21 slots, and late groups (model calls from decision "
+         + ", ".join(f"{groups_from[g]} for group {g}" for g in GROUPS) + ").",
+         "- The blend: (P_ridge + P_hier) / 2 from the two fits on the same window. Its settings: less pull "
+         "(penalty 100, spread x2), as written (penalty 1,000, spread x1) and more pull (penalty 10,000, spread x0.5).",
+         f"- The placebo bar is now the best floor over all {len(log)} logged tries: {fmt(bar)} (on 12 Dec, over 8 "
+         f"tries: {fmt(bar12)}). Every logged try is judged against it below, as information. ridge_600's ticket "
+         "into the freeze is its 12 Dec exam.",
+         "- Check: the blend on 600 refits ridge_600 and hier_600, and they match the 12 Dec run (largest "
+         "differences: " + "; ".join(f"{tr} probabilities {c['probs']:.1e}, daily excess {c['daily']:.1e}, decay "
+                                     f"{c['decay']:.1e}" for tr, c in checks.items()) + ").", ""]
+    L += ["## The exam: every logged try against the new bar", "",
+          "| try | run | floor (excess Sharpe) | at setting | t at the floor | placebos beaten | passes | passed on "
+          "12 Dec |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for r in verdict.to_dict("records"):
+        p12 = r["passed_12dec"]
+        p12 = ("yes" if p12 else "no") if isinstance(p12, (bool, np.bool_)) else "-"
+        L.append(f"| {r['try']} | {r['run']} | {fmt(r['floor'])} | {r['floor_setting']} | {fmt(r['t_floor'])} | "
+                 f"{r['placebos_beaten']:,} of {N_PLACEBOS:,} | {'yes' if r['passes'] else 'no'} | {p12} |")
+    extra = verdict[verdict["run"] == "13 Dec"]
+    L += ["", f"{int(extra['passes'].sum())} of {len(extra)} extra tries pass against the bar over all {len(log)} "
+          "logged tries.", ""]
+    w12 = exam12[exam12["setting_index"] == WRITTEN].set_index("try")
+    wx = exam[exam["setting_index"] == WRITTEN].set_index("try")
+    L += ["## The linear tries side by side (written settings)", "",
+          "| try | accuracy | points | excess Sharpe | t | excess Sharpe by third | flipped | flips right |",
+          "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    for tr in LINEAR_ORDER:
+        src = wx if tr in wx.index else w12
+        if tr not in src.index:
+            continue
+        r = src.loc[tr]
+        L.append(f"| {tr} | {r['acc']:.2%} | {fmt(r['points'])} | {fmt(r['sharpe_excess'])} | {fmt(r['t_excess'])} | "
+                 + " / ".join(fmt(r[f"sharpe_excess_third{i}"]) for i in (1, 2, 3))
+                 + f" | {r['flipped']:.1%} | "
+                 + (f"{r['flips_right']:.1%}" if np.isfinite(r["flips_right"]) else "-") + " |")
+    L += ["", "## Each extra try at each setting", ""] + setting_table(exam)
+    both = pd.concat([decay12, decay], ignore_index=True)
+    L += ["", "## The decay check (written settings; report only)", "",
+          "Points over `sign(RET_1)` by the model's age (slots since its decision), averaged over the models that "
+          "reach the whole band; the 12 Dec rows come from results/models_decay.csv. In the test, one fit calls dates "
+          "that likely span years.", ""]
+    L += decay_rows(both, [t for t in LINEAR_ORDER if t in set(both["try"])])
+    L += ["", "## What the fits learned (median over the decisions)", ""]
+    for window in ("20", "120"):
+        f = fits[fits["window"] == window]
+        rc = f[(f["model"] == "ridge") & f["item"].str.startswith("coef_")].groupby("item")["value"].median()
+        const = f[(f["model"] == "ridge") & (f["item"] == "constant")]["value"]
+        if len(rc):
+            L.append(f"- ridge_{window}, standardized numbers at penalty 1,000: "
+                     + ", ".join(f"{n} {rc.get('coef_' + n, np.nan):+.4f}" for n in S_NAMES + T_NAMES)
+                     + f". Its constant (the window's share of right `sign(RET_1)` calls): median {const.median():.4f}, "
+                     f"{const.min():.4f} to {const.max():.4f}, below 0.5 at {int((const < 0.5).sum())} of "
+                     f"{len(const)} decisions.")
+        h = f[f["model"] == "hier"].groupby("item")["value"].median()
+        for g in GROUPS:
+            if f"g{g}_constant" in h:
+                L.append(f"- hier_{window}, group {g}: numbers " + ", ".join(
+                    f"{t} {h[f'g{g}_{t}']:+.4f}" for t in HIER_TERMS) + f", group move {h[f'g{g}_group_move']:+.4f}"
+                    "; spreads " + ", ".join(f"{t} {h[f'g{g}_spread_{t}']:.4f}" for t in HIER_TERMS)
+                    + f"; allocations with their own fit {h[f'g{g}_own_fits']:.0f}.")
+    for window in ("120", "600"):
+        f = fits[(fits["window"] == window) & (fits["model"] == "ens")]
+        a = f[f["item"] == "agree_live"]["value"]
+        o = f[f["item"] == "flip_overlap"]["value"]
+        if len(a):
+            L.append(f"- ens_{window}: ridge's and hier's written calls agree on {a.median():.1%} of the rows they "
+                     f"call ({a.min():.1%} to {a.max():.1%}); where either flips, both flip on {o.median():.1%} "
+                     f"({o.min():.1%} to {o.max():.1%}).")
+    L += ["", "## Yardsticks on the same slots", ""] + yardstick_table(yard)
+    if books_check is not None:
+        L += ["", f"The books' rows come from `results/books_daily.csv`. Its `sign(RET_1)` daily P&L matches this "
+              f"file's to {books_check:.1e}."]
+    L += ["", f"Run time: {secs / 60:.1f} min. Files: results/models_extra_exam.csv (each extra try and setting), "
+          "results/models_extra_verdict.csv (every logged try against the new bar), results/models_extra_decay.csv, "
+          "results/models_extra_fits.csv; the extra tries joined results/models_tries.csv and results/models_daily.csv."]
+    return "\n".join(L) + "\n"
+
+
+def main_extra(workers=WORKERS, threads=THREADS, out=OUT, cache=CACHE_EXTRA, cache_12dec=CACHE):
+    """The six extra tries (CLAUDE.md, "Extra tries"; information only: the pick is locked in)."""
+    t0 = clock.time()
+    cfg = Config(threads=threads)
+    sha = code_sha256()
+    paths = {name: os.path.join(out, f"models_{name}.csv") for name in ("tries", "daily", "exam", "decay")}
+    missing = [p for p in paths.values() if not os.path.exists(p)]
+    if missing or not os.path.exists(os.path.join(cache_12dec, "probs.npz")):
+        raise SystemExit("the extra tries need the 12 Dec run's files: " + ", ".join(missing or ["probs.npz"]))
+    dev = sc.load_dev()
+    F_all, cat = ft.compute_all(dev.X)
+    check_spec(cat)
+    data, _ = make_data(dev.X, dev.target, dev.date, dev.dates["time"].to_numpy(), cfg.last_slot, F_all)
+    del F_all
+    save_data(data, cache)
+    groups_from = {g: next((d for d in cfg.decisions() if d - int(data.first_slot[g]) >= cfg.history), None)
+                   for g in GROUPS}
+    print(f"inputs ready: {len(data.slot):,} dev rows ({(clock.time() - t0) / 60:.1f} min)", flush=True)
+    tasks = sorted(((d, w, ms) for d in cfg.decisions() for w, ms in EXTRA_RUNS),
+                   key=lambda t: (-(t[0] - cfg.window_start(t[0], t[1])), t[0], t[1]))
+    results = []
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init, initargs=(cache,)) as pool:
+        futures = [pool.submit(_task, d, w, cfg, ms) for d, w, ms in tasks]
+        for i, f in enumerate(as_completed(futures), 1):
+            results.append(f.result())
+            if i % 25 == 0 or i == len(tasks):
+                print(f"[{(clock.time() - t0) / 60:5.1f} min] {i}/{len(tasks)} fits", flush=True)
+    results.sort(key=lambda r: (r["d"], r["window"]))
+
+    n = len(data.slot)
+    P = {f"{m}_{w}": np.full((3, n), np.nan, np.float32) for w, ms in EXTRA_RUNS for m in ms}
+    for r in results:
+        for model, probs in r["probs"].items():
+            P[f"{model}_{r['window']}"][:, r["rows"]] = probs
+    ex = Exam(data, cfg)
+    ts = dev.dates["TS"].to_numpy()[ex.dates]
+    decay_all = decay_table(results, data, cfg)
+    decay12 = pd.read_csv(paths["decay"])
+    checks = same_as_12dec(P, data, ex, pd.read_csv(paths["daily"]), decay_all, decay12, cache_12dec)
+    print("the 12 Dec tries refitted for the blend match: " + "; ".join(
+        f"{tr} {c['probs']:.1e} / {c['daily']:.1e} / {c['decay']:.1e}" for tr, c in checks.items()), flush=True)
+    np.savez_compressed(os.path.join(cache, "probs_extra.npz"), row_id=np.asarray(data.row_id),
+                        **{tr: P[tr] for tr in EXTRA_TRIES})
+
+    lines, E_now = [], {}
+    for tr in EXTRA_TRIES:
+        model, window = tr.split("_")
+        E = []
+        for k, v in enumerate(cfg.settings(model)):
+            m, e = ex.metrics(P[tr][k][ex.rows])
+            lines.append({"try": tr, "model": model, "window": window, "setting_index": k,
+                          "setting": setting_label(model, v), **m})
+            E.append(e)
+        E_now[tr] = np.stack(E)
+    exam = pd.DataFrame(lines)
+    now = pd.Timestamp.now().strftime("%Y-%m-%d %H:%M")
+    daily = daily_frame(paths["daily"], ts, ex, E_now)
+    lost = [t for t in pd.read_csv(paths["tries"], dtype=str)["try"]
+            if not all(f"{t}_{k}" in daily.columns for k in range(3))]
+    if lost:
+        raise ValueError("the daily file would lose logged tries (they count in the placebo): " + ", ".join(lost))
+    log = update_log(paths["tries"], cfg, sha, now, tries=EXTRA_TRIES)
+    daily.to_csv(paths["daily"], index=False)
+    exam12 = pd.read_csv(paths["exam"])
+    cols = ["try", "setting_index", "setting", "sharpe_excess", "t_excess"]
+    every = pd.concat([exam12[cols], exam[cols]], ignore_index=True)
+    verdict, _ = judge(every, logged_excess(daily, log), ex.slot,
+                       tries=[t for t in log["try"] if t in set(every["try"])])
+    passed12 = exam12.groupby("try")["passes"].first()
+    verdict.insert(1, "run", ["13 Dec" if t in EXTRA_TRIES else "12 Dec" for t in verdict["try"]])
+    verdict["passed_12dec"] = [bool(passed12[t]) if t in passed12.index else None for t in verdict["try"]]
+    exam = exam.merge(verdict[["try", "floor", "t_floor", "placebo_bar", "placebos_beaten", "passes"]], on="try")
+    exam.to_csv(os.path.join(out, "models_extra_exam.csv"), index=False)
+    verdict.to_csv(os.path.join(out, "models_extra_verdict.csv"), index=False)
+    decay = decay_all[decay_all["try"].isin(EXTRA_TRIES)].reset_index(drop=True)
+    decay.to_csv(os.path.join(out, "models_extra_decay.csv"), index=False)
+    fits = pd.DataFrame([dict(decision=r["d"], window=r["window"], model=m, item=i, value=v)
+                         for r in results for m, i, v in r["fits"] if f"{m}_{r['window']}" in EXTRA_TRIES]
+                        + [dict(decision=r["d"], window=r["window"], model="all", item=i, value=r[i])
+                           for r in results for i in ("n_train", "n_called", "n_later", "secs")])
+    fits.to_csv(os.path.join(out, "models_extra_fits.csv"), index=False)
+    yard, books_check = yardsticks(ex, ts, os.path.join(out, "books_daily.csv"))
+    secs = clock.time() - t0
+    with open(os.path.join(out, "models_extra_report.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(report_extra(exam, verdict, exam12, decay, decay12, fits, yard, books_check, ex, cfg, groups_from,
+                             log, checks, secs, sha))
+    print(f"every logged try against the bar over all {len(log)} ({verdict['placebo_bar'].iloc[0]:+.2f}):")
+    for r in verdict.to_dict("records"):
+        print(f"  {r['try']:10s} ({r['run']}) floor {r['floor']:+.2f} (t {r['t_floor']:+.2f}), beats "
+              f"{r['placebos_beaten']} of {N_PLACEBOS} -> {'pass' if r['passes'] else 'no'}")
+    print(f"wrote {os.path.join(out, 'models_extra_report.md')} ({secs / 60:.1f} min)")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--workers", type=int, default=WORKERS, help="worker processes (default 4)")
     ap.add_argument("--threads", type=int, default=THREADS, help="threads per tree fit (default 4)")
+    ap.add_argument("--extra", action="store_true",
+                    help="the six extra tries of 13 Dec (information only; needs the 12 Dec run's files)")
     a = ap.parse_args()
-    main(workers=a.workers, threads=a.threads)
+    (main_extra if a.extra else main)(workers=a.workers, threads=a.threads)

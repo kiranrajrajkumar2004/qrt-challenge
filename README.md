@@ -1,21 +1,29 @@
 # Predicting tomorrow's direction: QRT Data Challenge #167
 
-My method write-up for [Challenge Data #167](https://challengedata.ens.fr/challenges/167), *Asset Allocation Performance Forecasting*, run by Qube Research & Technologies (QRT). Each row is one systematic strategy (an *allocation*) on one date. The task is to predict whether its next-day return is positive, and the score is plain accuracy.
+My write-up of the pipeline I designed for [Challenge Data #167](https://challengedata.ens.fr/challenges/167), *Asset Allocation Performance Forecasting*, run by Qube Research & Technologies (QRT). Each row is one systematic strategy (an *allocation*) on one date. The task is to predict whether its next-day return is positive, and the score is plain accuracy.
+
+**Result:** 0.5095 on the private leaderboard, above QRT's own LightGBM benchmark (0.5091), with a model I locked in before its final tests and never changed.
 
 ## Summary
 
 - **The baseline to beat is `sign(RET_1)`:** call tomorrow the way today went. On the development dates it is right 51.67% of the time, against 50.76% for always calling up. QRT's LightGBM benchmark, walked forward over 813 development dates, tied it (51.16% against 51.18%).
 - **My submitted model, `ridge_600`, starts from that baseline.** For each row it asks one question: will today's move carry on tomorrow? A pooled ridge regression on six inputs answers it, and the call is flipped where the answer is no. The model is refitted every 21 trading days on the 600 days before.
 - **I validated walk-forward only.** I wrote the rules and settings down before seeing results, and logged every model run. The last 456 training dates stayed sealed until I had frozen the code with SHA-256 hashes, and then I opened them once.
+- **I never picked on the sealed block or the leaderboard.** A report-only blend led ridge_600 on the sealed block, and I kept ridge_600 (section 5).
 
-| | accuracy | `sign(RET_1)` | gain |
+The gain held from development to the sealed block, and the final score beat QRT's benchmark:
+
+| walk-forward | ridge_600 | `sign(RET_1)` | gain |
 | --- | --- | --- | --- |
-| development walk-forward (1,441 dates) | 52.06% | 51.67% | +0.39 points (t 3.15) |
+| development (1,441 dates) | 52.06% | 51.67% | +0.39 points (t 3.15) |
 | sealed block, opened once (456 dates) | 51.97% | 51.60% | +0.37 points (t 2.02) |
-| public leaderboard (15,935 rows) | 50.62% | 50.64% | −0.03 points (4 rows) |
-| private leaderboard | *added when revealed* | | |
 
-A point is one percentage point of accuracy.
+| leaderboard | ridge_600 | QRT's LightGBM benchmark |
+| --- | --- | --- |
+| public part (15,935 rows) | 0.5062 | 0.5079 |
+| **private part (the other 15,935 rows), which decides the ranking** | **0.5095** | 0.5091 |
+
+A point is one percentage point of accuracy. On the public part, ridge_600 also finished 4 rows behind `sign(RET_1)`, on dates where "tomorrow goes the way of today" barely worked (section 6).
 
 ## 1. The data
 
@@ -156,16 +164,24 @@ I submitted `sign(RET_1)` and always up once each as yardsticks, and selected ri
 - **A tie on hard dates.** `sign(RET_1)` led always up by only 0.31 points on these rows, against 1.44 on the sealed block: "tomorrow goes the way of today" barely worked. ridge_600 finished 4 rows behind it, and the two files disagree on about 4,000 of these rows.
 - **Within the expected range.** In the development and sealed walk-forwards, ridge_600 fell behind `sign(RET_1)` in 10–22% of 120-date samples, and the public part holds only half the rows.
 - **I didn't change the pick** after seeing the public scores (rule 2).
-- **Private score:** *added when the private leaderboard is revealed.*
+
+### The private leaderboard
+
+- **ridge_600 scored 0.5095** on the private part, which decides the final ranking. That put it at rank 1,647, above QRT's LightGBM benchmark (0.5091, rank 1,684). The site shows private scores only for the selected submission, so `sign(RET_1)`'s is unknown.
+- **The margins are small.** The benchmark led by 0.0017 on the public part, and ridge_600 led by 0.0004 on the private part. Both gaps are inside the noise of 15,935 rows (about ±0.004), so the clean evidence for the model is still the sealed test.
+- **The top of the board scores 0.8 to 0.9.** No forecast made on the day can get near that. Even knowing the majority direction of every group on every date would score about 62% (61.6% on development). Scores that high need each row's own outcome, so they must use information from after the date being forecast. I wanted a strategy that could run live, so every input uses only its own row and date, plus fits made on earlier dates (rule 1).
 
 ## 7. What I take away
 
 - **`sign(RET_1)` is hard to beat.** Most hand-made features re-express it, and boosted trees tied it.
 - **What added to it was knowledge about each allocation,** learned from the recent past and pulled toward its group: mainly its drift.
 - **The gain is small,** about 0.4 points of accuracy, and it fades as the model ages. The test is likely years past the training data, so expect less there.
-- **The process makes a number this small believable:** rules written before results, every try logged, a bar that rises with each try, and a sealed block opened once.
+- **The pipeline's verdicts held up out of sample.** What passed on development gained on the sealed block, and what failed on development, the rule-based books, lost there too. The final score beat QRT's benchmark.
+- **The process makes a number this small believable:** rules written before results, every try logged, a bar that rises with each try, a sealed block opened once for the pick, and no picking on the leaderboard.
 
 ## Credits
+
+**The pipeline is my own design, from start to finish:** the rules, the validation, the choice of features and models, and every decision recorded in [CLAUDE.md](CLAUDE.md). Claude Code, Anthropic's AI coding assistant, helped me write the code to that design.
 
 Two public repos for this challenge shaped my models. I used their methods and settings under their MIT licences. No code was copied from them: all the code in this repo was written new for it.
 - **[MarcoGaloppo/qrt-hierarchical-bayes](https://github.com/MarcoGaloppo/qrt-hierarchical-bayes):** the hierarchical model (each allocation's numbers pulled toward its group's) and the days 2–5 input. His finding that one shared linear model only tied `sign(RET_1)`, while per-allocation numbers carried the gain, is why my models learn per-allocation traits. His model uses a Gibbs sampler with Student-t errors; mine is solved directly.
